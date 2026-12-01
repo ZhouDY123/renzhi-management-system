@@ -1,0 +1,55 @@
+.pc-intro,.pc-tools,.pc-save{padding:22px;margin-bottom:20px}.pc-intro p{line-height:1.8;color:#64748b}.pc-tools,.pc-save{display:flex;align-items:end;gap:14px;flex-wrap:wrap}.pc-tools label{flex:1;min-width:220px}.pc-tools select{display:block;width:100%;margin-top:8px}.pc-save{justify-content:space-between;position:sticky;bottom:0;z-index:3;box-shadow:0 -4px 16px #132d4b0a}.pc-save span{color:#64748b;font-size:13px}.pc-card{margin-bottom:16px;overflow:visible}.pc-card>summary{cursor:pointer;display:flex;justify-content:space-between;padding:20px 24px;gap:20px}.pc-summary{font-size:12px;color:#64748b}.pc-card.is-must .pc-summary{color:#a3441a}.pc-card.is-disabled .pc-summary{color:#999}.pc-card-body{padding:0 24px 24px}.pc-grid,.pc-option-main{display:grid;grid-template-columns:2fr 1fr;gap:16px}.pc-grid label,.pc-option label{display:block;font-size:13px;color:#475569}.pc-card input:not([type=checkbox]),.pc-card select,.pc-card textarea{width:100%;box-sizing:border-box;margin-top:7px}.pc-switches{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:20px 0}.pc-check{display:inline-flex!important;align-items:center;gap:7px}.pc-check input{width:16px;height:16px;flex-shrink:0}.pc-option{padding:16px;background:#f7f9fc;border:1px solid #e2e8f0;border-radius:10px;margin:12px 0}.pc-option-main{grid-template-columns:2fr .7fr 1fr auto;align-items:center}.pc-option details{margin-top:12px;font-size:13px}.pc-option details>label{margin:10px 0}.pc-help{font-size:13px;line-height:1.8;color:#64748b}.pc-number-only,.pc-numeric-gate{display:none}.is-number .pc-number-only{display:grid;grid-template-columns:1fr 1fr;margin-top:12px}.is-number.is-must .pc-numeric-gate{display:grid;grid-template-columns:1fr 1fr 1fr}.pc-option-main>.pc-check{visibility:hidden}.is-must:not(.is-number) .pc-option-main>.pc-check{visibility:visible}.pc-bonuses{margin-top:24px}.pc-bonuses summary{cursor:pointer;margin-bottom:14px}.pc-bonus{display:grid;grid-template-columns:2fr 1fr 2fr 1fr auto;gap:12px;align-items:center;margin:14px 0;font-size:13px}.qualification-report{padding:20px;margin:20px 0;border:1px solid #d8e2f0;border-radius:12px;background:#f8faff;break-inside:avoid}.qualification-report p{line-height:1.8}.must-condition{color:#a3441a;font-size:12px}.must-condition-help{display:block;font-size:12px;line-height:1.7;color:#62738c;margin-top:6px}
+@media(max-width:760px){.pc-grid,.pc-option-main,.pc-bonus,.is-number.is-must .pc-numeric-gate{grid-template-columns:1fr}.pc-card-body{padding:0 16px 20px}.pc-card>summary{padding:18px 16px}.pc-save{position:static}.pc-save button{width:100%}.pc-tools>*{width:100%}.pc-number-only{grid-template-columns:1fr!important}}
+/* Match the management system's blue/white form controls. */
+.pc-switches .pc-delete-condition{color:#b54747}.pc-switches .pc-delete-condition:hover{color:#922f2f;background:#fff3f3}
+#post-conditions-form{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}
+#post-conditions-form :is(input:not([type=hidden]):not([type=checkbox]),select,textarea){min-height:44px;border:1px solid #d5dfef;border-radius:10px;background:#fff;padding:10px 14px;color:#2e4768;font:inherit;font-size:14px;line-height:1.6;transition:border-color .15s,box-shadow .15s}
+#post-conditions-form textarea{min-height:90px;resize:vertical}
+#post-conditions-form :is(input,select,textarea):focus-visible{outline:2px solid #9cb8ef;outline-offset:2px;border-color:#7199e1}
+#post-conditions-form input[type=checkbox]{accent-color:#2855c7}
+.pc-card>summary{align-items:center;border-bottom:1px solid transparent;list-style:none;font-size:15px;line-height:1.7}
+.pc-card>summary::-webkit-details-marker{display:none}
+.pc-card>summary>b::before{content:'›';display:inline-block;margin-right:10px;color:#7792b8;transition:transform .15s}
+.pc-card[open]>summary>b::before{transform:rotate(90deg)}
+.pc-card[open]>summary{border-bottom-color:#eaf0f7;margin-bottom:22px}
+.pc-summary{border-radius:20px;padding:4px 11px;background:#edf3fc;color:#456b9c;white-space:nowrap}
+.pc-card.is-must .pc-summary{background:#fff5e8;color:#a05a12}.pc-card.is-disabled .pc-summary{background:#f0f2f5;color:#7c8797}
+.pc-card.is-disabled{background:#fcfcfd}.pc-card-body> .pc-grid{padding-bottom:4px}
+.pc-tools{align-items:end;background:linear-gradient(110deg,#f8faff,#fff 60%)}
+.pc-tools .btn{min-height:42px}.pc-bonuses>summary{padding:12px 0;color:#4c6485;font-size:13px}
+.pc-bonus{padding:16px;border:1px solid #e1e8f2;background:#f8faff;border-radius:10px}
+.pc-option details summary{cursor:pointer;color:#6781a4;line-height:1.8}.pc-option details[open]{border-top:1px solid #e3eaf5;padding-top:12px}
+.pc-numeric-gate{padding:16px;border:1px solid #dce6f5;border-radius:10px;background:#f4f8ff;margin-bottom:18px}.pc-numeric-gate .pc-check{margin-top:9px}
+.pc-intro b{font-family:"Microsoft YaHei","Segoe UI",sans-serif;color:#2e527f}.pc-intro p{font-size:13px;margin-bottom:0}
+.pc-save{align-items:center}.pc-save .btn{min-height:44px;min-width:180px}
+@media(max-width:760px){.pc-tools,.pc-intro,.pc-save{padding:18px}.pc-summary{font-size:11px;padding:3px 8px}.pc-card>summary{gap:10px}.pc-switches{gap:14px}.pc-card-body> .pc-grid{gap:14px}}
+
+/* Keep native selection and keyboard behavior while styling the control and popup. */
+#post-conditions-form select{appearance:none;cursor:pointer;padding-right:42px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23657fa6' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;min-width:0}
+#post-conditions-form select:hover{border-color:#8da9d4;background-color:#fbfdff;box-shadow:0 3px 10px #244e9210}
+#post-conditions-form select:focus-visible{outline:0;border-color:#557ed1;box-shadow:0 0 0 3px #2855c719}
+#post-conditions-form select option{color:#2e4768;background:#fff;font-size:14px}
+.pc-tools{gap:16px;border-color:#d9e4f4;box-shadow:0 6px 20px #19396805}
+.pc-tools>label{font-size:13px;font-weight:600;color:#476083}
+.pc-card{border-color:#dbe4f0;box-shadow:0 4px 18px #17356105;transition:border-color .15s,box-shadow .15s}
+.pc-card:hover{border-color:#bccde6}.pc-card[open]{box-shadow:0 8px 24px #17356108}
+.pc-card>summary{border-radius:14px;transition:background .15s}.pc-card>summary:hover{background:#f8faff}
+.pc-card[open]>summary{border-radius:14px 14px 0 0;background:#fbfcff}
+.pc-grid>label{font-weight:600}.pc-grid>label :is(input,select){font-weight:400}
+.pc-switches{padding:14px 16px;border:1px solid #e5ebf4;border-radius:10px;background:#fafcff;gap:16px}
+.pc-switches .table-action{padding:7px 10px;border-radius:7px}.pc-switches .table-action:hover{background:#eaf0fb}
+.pc-option{background:#fafbfd;border-color:#e1e8f2;padding:18px}
+.pc-save{border-color:#d6e1f1;background:#fffffff5;box-shadow:0 -5px 24px #1939680b}
+@supports (appearance:base-select){
+ #post-conditions-form select,#post-conditions-form select::picker(select){appearance:base-select}
+ #post-conditions-form select{display:flex;align-items:center;justify-content:space-between;gap:14px;background-image:none;padding-right:14px}
+ #post-conditions-form select::picker-icon{color:#6a83a8;transition:rotate .18s;font-size:14px}
+ #post-conditions-form select:open{border-color:#557ed1;box-shadow:0 0 0 3px #2855c719}
+ #post-conditions-form select:open::picker-icon{rotate:180deg}
+ #post-conditions-form select::picker(select){margin-top:7px;padding:6px;border:1px solid #d9e3f1;border-radius:12px;background:#fff;box-shadow:0 12px 32px #1a376824;max-height:300px;overflow:auto;scrollbar-width:thin;scrollbar-color:#c2d0e3 transparent}
+ #post-conditions-form select option{display:flex;align-items:center;gap:10px;min-height:40px;padding:10px 12px;border-radius:7px;font:400 14px/1.5 "Microsoft YaHei","PingFang SC",sans-serif;white-space:normal;cursor:pointer}
+ #post-conditions-form select option:hover,#post-conditions-form select option:focus{background:#f0f5fd;color:#2855c7;outline:0}
+ #post-conditions-form select option:checked{background:#eaf1ff;color:#244fbd;font-weight:600}
+ #post-conditions-form select option::checkmark{color:#2855c7;order:1;margin-left:auto}
+}
+@media(max-width:760px){.pc-switches{padding:12px;gap:12px}.pc-option{padding:14px}.pc-grid>*{min-width:0}}

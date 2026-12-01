@@ -606,3 +606,8 @@ body.questionnaire-standalone{background:#eef1f5}body.questionnaire-standalone .
 #final-report-export-status[data-state="success"]{padding:5px 10px;border-radius:6px;background:#eaf6ef;color:#387656}
 #final-report-export-status[data-state="error"]{color:#b54848}
 @media(max-width:650px){.final-report-document .final-report-tools{gap:12px}.final-report-actions{width:100%;margin-left:0;justify-content:flex-start}.final-report-actions .btn{flex:1}#final-report-export-status{flex-basis:100%;max-width:none}}
+
+.qualification-report{padding:20px;margin:20px 0;border:1px solid #d8e2f0;border-radius:12px;background:#f8faff;break-inside:avoid}.qualification-report p{line-height:1.8}.must-condition{color:#a3441a;font-size:12px}.must-condition-help{display:block;font-size:12px;line-height:1.7;color:#62738c;margin-top:6px}
+.qualification-report{font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;padding:22px 24px;background:#f8faff;border:1px solid #dce6f3;border-left:3px solid #527bb7;border-radius:12px;color:#314d70}
+.qualification-report h3{margin:0 0 10px;font-size:17px;line-height:1.6}.qualification-report p{margin:8px 0 16px;color:#6d829f;font-size:13px}.qualification-report table{width:100%;border-collapse:collapse;font-size:13px}.qualification-report th{background:#edf3fc;color:#45658e}.qualification-report :is(th,td){padding:12px 14px;border:1px solid #dfe7f2;text-align:left;white-space:normal;overflow-wrap:anywhere}.qualification-report .table-wrap{border-radius:8px;overflow:auto}.qualification-report .qualification-failed{color:#b65435}.qualification-report .qualification-passed{color:#16816b}
+@media(max-width:650px){.qualification-report{padding:18px 14px}.qualification-report :is(th,td){padding:9px 7px;font-size:12px}}

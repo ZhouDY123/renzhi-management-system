@@ -6,10 +6,9 @@ function calculate_eval_score(array $candidate, int $answerId, ?array $groups=nu
     validate_document_conditions($candidate,$groups);
     $raw=0;$max=array_sum(condition_maxima($groups));$details=[];
     foreach($groups as $code=>$rules){
-        $value=$candidate['conditions'][$code];$matched=null;
-        foreach($rules as $rule)if($value===$rule['tier_label']){$matched=$rule;break;}
-        $score=(float)$matched['tier_value'];$raw+=$score;
-        $details[]=[$code,$rules[0]['dim_name'],$matched['tier_label'],$score];
+        $value=$candidate['conditions'][$code]??'';$matched=post_condition_matched($rules,$value);
+        $score=(float)($matched['tier_value']??0);$raw+=$score;
+        $details[]=[$code,$rules[0]['dim_name'],$value===''?'未填写':(($rules[0]['post_config']['type']??'choice')==='number'?$value.($rules[0]['post_config']['unit']??''):$matched['tier_label']),$score];
     }
     $bonus=0;foreach(selected_condition_bonuses($candidate,$groups) as $item){$bonus+=(float)$item['score'];$details[]=[$item['code'].':'.$item['id'],$item['dimension'].'加分（折算后）',$item['label'],(float)$item['score']];}
     $pdo->prepare('DELETE FROM eval_score_detail WHERE answer_id=?')->execute([$answerId]);

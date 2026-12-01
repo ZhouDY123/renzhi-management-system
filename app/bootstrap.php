@@ -52,7 +52,7 @@ function upgrade_schema(PDO $pdo): void {
         'user'=>['company TEXT','job_title TEXT'],
         'candidate'=>['age INTEGER','school_name TEXT','health TEXT','politics TEXT','group_co_years INTEGER DEFAULT 0','group_co_mgmt INTEGER DEFAULT 0','listed_co_years INTEGER DEFAULT 0','listed_co_mgmt INTEGER DEFAULT 0','private_co_years INTEGER DEFAULT 0','private_co_mgmt INTEGER DEFAULT 0','work_bg TEXT','computer_skill TEXT','language TEXT','custom_values TEXT','intent_post_id INTEGER'],
         'answer'=>["post_snapshot TEXT NOT NULL DEFAULT '{}'",'question_set_id INTEGER NOT NULL DEFAULT 0','assessment_registration_id INTEGER'],
-        'result'=>['standard_version INTEGER NOT NULL DEFAULT 1',"weight_snapshot TEXT NOT NULL DEFAULT '{\"basic_conditions\":50,\"basic_quality\":25,\"professional\":25}'"],
+        'result'=>["qualification_status TEXT NOT NULL DEFAULT 'legacy'","qualification_json TEXT NOT NULL DEFAULT '[]'",'standard_version INTEGER NOT NULL DEFAULT 1',"weight_snapshot TEXT NOT NULL DEFAULT '{\"basic_conditions\":50,\"basic_quality\":25,\"professional\":25}'"],
         'question_set_item'=>['q_type TEXT','stem_snapshot TEXT','options_snapshot TEXT','answer_snapshot TEXT','score_snapshot REAL'],
         'interview_score'=>['detail_json TEXT', 'total_score REAL', 'strengths TEXT', 'risks TEXT', 'development TEXT', 'recommendation TEXT', 'salary_range TEXT', 'available_date TEXT'],
         'interview_score_draft'=>['detail_json TEXT', 'total_score REAL', 'strengths TEXT', 'risks TEXT', 'development TEXT', 'recommendation TEXT', 'salary_range TEXT', 'available_date TEXT'],
@@ -60,6 +60,7 @@ function upgrade_schema(PDO $pdo): void {
         'interview_feedback'=>["responses TEXT NOT NULL DEFAULT '{}'"]
     ];
     foreach($columns as $table=>$defs){$existing=array_column($pdo->query('PRAGMA table_info('.$table.')')->fetchAll(),'name');foreach($defs as $def){$name=strtok($def,' ');if(!in_array($name,$existing,true))$pdo->exec('ALTER TABLE '.$table.' ADD COLUMN '.$def);}}
+    $pdo->exec("CREATE TABLE IF NOT EXISTS post_condition_config(post_id INTEGER PRIMARY KEY REFERENCES post(id) ON DELETE CASCADE,revision INTEGER NOT NULL,groups_json TEXT NOT NULL,updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime')))");
     $pdo->exec('CREATE INDEX IF NOT EXISTS idx_question_base_post ON question_base(post_id,group_type,status)');
     $pdo->exec("UPDATE interview_session SET feedback_token=lower(hex(randomblob(16))) WHERE COALESCE(feedback_token,'')=''");
     $pdo->exec('CREATE UNIQUE INDEX IF NOT EXISTS idx_interview_session_feedback_token ON interview_session(feedback_token)');

@@ -73,7 +73,7 @@ if($m==='apply'&&$_SERVER['REQUEST_METHOD']==='POST'&&$step==='verify'){
             $set=$pdo->prepare("SELECT id FROM question_set WHERE post_id=? AND status='published' ORDER BY version DESC,id DESC LIMIT 1");
             $set->execute([$postId]);$setId=(int)$set->fetchColumn();
             $questions=$setId?load_questions($postId,$setId):[];
-            $paperSnapshot=['question_set_id'=>$setId,'questions'=>$questions,'conditions'=>document_condition_groups($pdo),'standard_version'=>(int)$pdo->query("SELECT COALESCE(MAX(version),1) FROM scoring_standard WHERE status='published'")->fetchColumn()];
+            $paperSnapshot=['question_set_id'=>$setId,'questions'=>$questions,'conditions'=>post_condition_groups($pdo,$postId),'standard_version'=>(int)$pdo->query("SELECT COALESCE(MAX(version),1) FROM scoring_standard WHERE status='published'")->fetchColumn()];
             $pdo->commit();
         }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();throw $e;}
         if(!$questions){$error='该岗位暂无可自动评分的客观题，请联系 HR';$step='';}

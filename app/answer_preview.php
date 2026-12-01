@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__.'/appendix_detail.php';
+require_once __DIR__.'/post_conditions.php';
 
 function assessment_answer_detail(PDO $pdo,int $id): ?array {
  $st=$pdo->prepare('SELECT a.*,c.name candidate_name,c.mobile candidate_mobile,p.name current_post_name FROM answer a JOIN candidate c ON c.id=a.candidate_id JOIN post p ON p.id=a.post_id WHERE a.id=?');$st->execute([$id]);$answer=$st->fetch(PDO::FETCH_ASSOC);if(!$answer)return null;
@@ -45,12 +46,13 @@ function render_assessment_answer_preview(array $detail): void {
 }
 
 function render_assessment_answer_sections(array $detail): void {
+ render_post_qualification_data($detail['result']);
  $snapshot=$detail['snapshot'];$profile=$detail['profile']; ?>
  <section id="answer-profile" class="answer-preview-section"><h2>01　基本信息</h2><dl class="answer-preview-profile"><?php foreach(['name'=>'姓名','mobile'=>'手机号','gender'=>'性别','age'=>'年龄','edu'=>'学历','school_name'=>'毕业学校','major'=>'专业'] as $key=>$label):?><div><dt><?=$label?></dt><dd><?=e(assessment_answer_text($profile[$key]??'')?:'未记录')?></dd></div><?php endforeach;?></dl></section>
  <section id="answer-conditions" class="answer-preview-section"><h2>02　基本条件</h2><?php
  $groups=$snapshot['condition_questions']??[];$followups=$snapshot['condition_text_responses']??[];$shown=[];
  $renderFollowup=function(string $key)use($followups,&$shown):void{if(!isset($followups[$key])||isset($shown[$key]))return;$shown[$key]=true;$text=$followups[$key];echo '<div class="answer-preview-followup">';render_assessment_answer_item('追问：'.$text['question'],$text['value'],[],!empty($text['required'])?'必填 · 不计分':'选填 · 不计分');echo '</div>';};
- if($groups){foreach($groups as $code=>$rows){echo '<div class="answer-question-group">';render_assessment_answer_item($rows[0]['dim_name'],$snapshot['conditions'][$code]??'',array_column($rows,'tier_label'));$renderFollowup((string)$code);echo '</div>';$bonus=$rows[0]['bonus_options']??[];foreach($bonus as $id=>$option){$selected=in_array($id,(array)($snapshot['condition_bonus'][$code]??[]),true);echo '<div class="answer-question-group">';render_assessment_bonus_line($option['label'],$selected,(float)$option['score']);$renderFollowup('bonus:'.$code.':'.$id);echo '</div>';}}}
+ if($groups){foreach($groups as $code=>$rows){echo '<div class="answer-question-group">';render_assessment_answer_item($rows[0]['dim_name'],$snapshot['conditions'][$code]??'',(($rows[0]['post_config']['type']??'choice')==='number'?[]:array_column($rows,'tier_label')));$renderFollowup((string)$code);echo '</div>';$bonus=$rows[0]['bonus_options']??[];foreach($bonus as $id=>$option){$selected=in_array($id,(array)($snapshot['condition_bonus'][$code]??[]),true);echo '<div class="answer-question-group">';render_assessment_bonus_line($option['label'],$selected,(float)$option['score']);$renderFollowup('bonus:'.$code.':'.$id);echo '</div>';}}}
  else{foreach($detail['conditions'] as $condition){echo '<div class="answer-question-group">';if(str_contains($condition['dim_name'],'加分（折算后）'))render_assessment_bonus_line($condition['matched_tier'],true,(float)$condition['score']);else render_assessment_answer_item($condition['dim_name'],$condition['matched_tier']);$renderFollowup((string)$condition['dim_code']);$renderFollowup('bonus:'.$condition['dim_code']);echo '</div>';}if(!$detail['conditions']){foreach(($snapshot['conditions']??[]) as $code=>$value){render_assessment_answer_item('基本条件（历史编号：'.$code.'）',$value);$renderFollowup((string)$code);}} ?><p class="answer-preview-note">历史记录未保存完整选项，仅展示交卷时记录的题目与回答。</p><?php }
  // Preserve older follow-ups whose parent identifier was not recorded.
  foreach($followups as $key=>$text)if(!isset($shown[$key]))render_assessment_answer_item($text['dimension'].' · '.$text['question'],$text['value'],[],'追问 · 不计分'.(!empty($text['required'])?' · 必填':''));?>

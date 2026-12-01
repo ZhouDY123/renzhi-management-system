@@ -106,7 +106,8 @@ document.querySelectorAll('[data-condition-text]').forEach(box => {
   const form = box.closest('form'), select = form.elements.namedItem(`conditions[${box.dataset.conditionText}]`), input = box.querySelector('textarea');
   const config = JSON.parse(box.dataset.config);
   const sync = (clear = false) => {
-    const question = config.tiers ? (config.tiers[select.value] || {}) : (select.value ? config : {});
+    const key=config.ranges&&select.value!==''?(config.ranges.find(r=>Number(select.value)>=r.min&&(r.max==null||Number(select.value)<r.max))?.label||''):select.value;
+    const question = config.tiers ? (config.tiers[key] || {}) : (key ? config : {});
     if (clear) { input.value = ''; input.setCustomValidity(''); box.querySelectorAll('.field-error').forEach(el => el.remove()); input.removeAttribute('aria-invalid'); }
     box.hidden = !question.question; input.disabled = !question.question; input.required = !!question.question && !!question.required;
     box.querySelector('[data-text-title]').textContent = question.question || '';
