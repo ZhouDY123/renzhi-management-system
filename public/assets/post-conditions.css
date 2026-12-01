@@ -53,3 +53,16 @@
  #post-conditions-form select option::checkmark{color:#2855c7;order:1;margin-left:auto}
 }
 @media(max-width:760px){.pc-switches{padding:12px;gap:12px}.pc-option{padding:14px}.pc-grid>*{min-width:0}}
+
+/* Align option actions with the inputs, and make the whole eligibility label clickable. */
+.pc-option>.pc-option-main:first-child{grid-template-columns:minmax(0,1fr) minmax(90px,140px) 156px auto;align-items:end;gap:16px}
+.pc-option>.pc-option-main>label{min-width:0}
+.pc-option>.pc-option-main>.pc-check{min-height:44px;box-sizing:border-box;justify-content:center;gap:9px;padding:10px 14px;border:1px solid #d6e0ed;border-radius:10px;background:#fff;color:#62738c;cursor:pointer;white-space:nowrap;line-height:22px;transition:background .15s,border-color .15s,box-shadow .15s}
+.pc-option>.pc-option-main>.pc-check input{margin:0;width:18px;height:18px;cursor:pointer}
+.pc-option>.pc-option-main>.pc-check:hover{border-color:#91add9;background:#f5f8ff}
+.pc-option>.pc-option-main>.pc-check:has(input:checked){border-color:#9bb7eb;background:#eaf1ff;color:#2855c7;font-weight:600}
+.pc-option>.pc-option-main>.pc-check:focus-within{outline:2px solid #9cb8ef;outline-offset:2px}
+.pc-option>.pc-option-main>.table-action{min-height:44px;padding:10px 12px;border-radius:8px;white-space:nowrap;color:#8a6670}
+.pc-option>.pc-option-main>.table-action:hover{background:#fff0f0;color:#b54747}
+@media(max-width:1000px) and (min-width:761px){.pc-option>.pc-option-main:first-child{grid-template-columns:minmax(0,1fr) 100px}.pc-option>.pc-option-main>.pc-check{justify-self:start}.pc-option>.pc-option-main>.table-action{justify-self:end}}
+@media(max-width:760px){.pc-option>.pc-option-main:first-child{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 10px}.pc-option>.pc-option-main:first-child>label:first-child{grid-column:1/-1}.pc-option>.pc-option-main>.pc-check{padding:10px 6px;font-size:12px;gap:6px}.pc-option>.pc-option-main>.table-action{grid-column:1/-1;justify-self:end;min-height:36px;padding:6px 10px}}

@@ -19,7 +19,7 @@ const {spawn,execFileSync}=require('child_process');
    await p.request.post(p.url()+'&step=verify',{form:{csrf:await p.locator('[name=csrf]').inputValue(),name:'岗位条件测试'+n,mobile:'1391234500'+n,'profile[gender]':'男','profile[age]':'30','profile[edu]':'本科','profile[major]':'会计','profile[school_name]':'测试大学'}});
    await p.goto(base+'/h5.php?m=apply&t='+encodeURIComponent('conditions-'+post)+'&step=form');return p;
   }
-  const old=await start(1);assert.equal(await old.locator('[name="conditions[license]"]').count(),1);
+  const old=await start(1);assert.equal(await old.locator('.must-condition,.must-condition-help,.candidate-qualification-feedback').count(),0);assert.equal(await old.locator('[name="conditions[license]"]').count(),1);
   const modified=structuredClone(ids.groups);modified.license[0].post_config.accepted=['无'];
   await admin.request.post(configUrl,{form:{csrf,revision:'1',groups_json:JSON.stringify(modified)}});
   async function submit(p,value){
@@ -27,10 +27,10 @@ const {spawn,execFileSync}=require('child_process');
    for(const t of await p.locator('form.h5-form textarea:not([disabled]),form.h5-form input[type=text]').all())await t.fill('测试补充说明');
    const fields=await p.locator('input[type=radio]').evaluateAll(xs=>Object.fromEntries(xs.map(x=>[x.name,x.value])));
    const fieldsForm=await p.locator('form.h5-form').evaluate(f=>Object.fromEntries(new FormData(f)));
-   const response=await p.request.post(await p.locator('form.h5-form').getAttribute('action').then(s=>new URL(s,p.url()).href),{form:{...fieldsForm,...fields}});const html=await response.text();if(!response.url().includes('step=done'))console.log('SUBMIT ERROR',html.match(/class="form-error"[^>]*>([^<]*)/g),Object.keys(fieldsForm));
+   const response=await p.request.post(await p.locator('form.h5-form').getAttribute('action').then(s=>new URL(s,p.url()).href),{form:{...fieldsForm,...fields}});const html=await response.text();if(!response.url().includes('step=done'))console.log('SUBMIT ERROR',html.match(/class="form-error"[^>]*>([^<]*)/g),Object.keys(fieldsForm));return html;
   }
-  await submit(old,'无');let state=fixture('inspect');assert.equal(state.results.length,1);assert.equal(state.results[0].qualification_status,'failed');assert(state.results[0].total_score>60);assert.equal(state.results[0].review_status,'first_reject');
-  const fresh=await start(2);await submit(fresh,'无');state=fixture('inspect');assert.equal(state.results[1].qualification_status,'passed');assert.equal(state.results[1].review_status,'first_pass');
+  const failedHtml=await submit(old,'无');assert(failedHtml.includes('暂未符合本岗位基本条件'));assert(failedHtml.includes('岗位要求：有'));let state=fixture('inspect');assert.equal(state.results.length,1);assert.equal(state.results[0].qualification_status,'failed');assert(state.results[0].total_score>60);assert.equal(state.results[0].review_status,'first_reject');
+  const fresh=await start(2);const passedHtml=await submit(fresh,'无');assert(passedHtml.includes('符合本岗位基本条件'));assert(!passedHtml.includes('暂未符合'));state=fixture('inspect');assert.equal(state.results[1].qualification_status,'passed');assert.equal(state.results[1].review_status,'first_pass');
   const numeric=await start(3,'乙');assert.equal(await numeric.locator('input[name="conditions[years]"]').count(),1);assert.equal(await numeric.locator('select[name="conditions[license]"]').count(),0);
   const fail=state.results[0];await admin.goto(base+'/index.php?page=talent&tab=unqualified');assert((await admin.locator('.qualification-report').innerText()).includes('不合格'));
   await admin.request.post(base+'/index.php?page=talent&action=review',{form:{csrf,result_id:String(fail.id),stage:'first',op:'pass',current:'first_reject'}});assert.equal(fixture('inspect').results[0].review_status,'first_reject');

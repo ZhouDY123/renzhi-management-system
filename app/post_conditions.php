@@ -93,6 +93,14 @@ function evaluate_post_qualification(array $data,array $groups): array {
 function save_post_qualification(PDO $pdo,int $answerId,array $data,array $groups): void {
     $q=evaluate_post_qualification($data,$groups);$pdo->prepare('UPDATE result SET qualification_status=?,qualification_json=? WHERE answer_id=?')->execute([$q['status'],json_encode($q['items'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$answerId]);
 }
+function render_candidate_qualification_feedback(PDO $pdo,int $answerId,int $postId): void {
+    $st=$pdo->prepare('SELECT r.qualification_status,r.qualification_json FROM result r JOIN answer a ON a.id=r.answer_id WHERE a.id=? AND a.post_id=?');$st->execute([$answerId,$postId]);$result=$st->fetch();
+    if(!$result||$result['qualification_status']==='legacy')return;
+    $items=json_decode($result['qualification_json'],true)?:[];
+    if(!$items)return;
+    $failed=$result['qualification_status']==='failed';
+    ?><section class="candidate-qualification-feedback <?=$failed?'is-failed':'is-passed'?>" role="status"><h3><?=$failed?'暂未符合本岗位基本条件':'符合本岗位基本条件'?></h3><p><?=$failed?'根据本次填写的回答，以下条件未达到岗位要求：':'本次填写的回答符合岗位基本条件，后续安排将结合测评及审核结果通知。'?></p><?php if($failed):?><ul><?php foreach($items as $item):if(!empty($item['passed']))continue;?><li><strong><?=e($item['name'])?></strong><span>岗位要求：<?=e($item['requirement'])?></span><span>您的回答：<?=e($item['answer'])?></span></li><?php endforeach;?></ul><?php endif;?></section><?php
+}
 function render_post_qualification(PDO $pdo,int $answerId): void {
     $st=$pdo->prepare('SELECT qualification_status,qualification_json FROM result WHERE answer_id=?');$st->execute([$answerId]);$r=$st->fetch();render_post_qualification_data($r?:[]);
 }
