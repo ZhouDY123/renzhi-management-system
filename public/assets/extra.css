@@ -612,3 +612,16 @@ body.questionnaire-standalone{background:#eef1f5}body.questionnaire-standalone .
 .qualification-report h3{margin:0 0 10px;font-size:17px;line-height:1.6}.qualification-report p{margin:8px 0 16px;color:#6d829f;font-size:13px}.qualification-report table{width:100%;border-collapse:collapse;font-size:13px}.qualification-report th{background:#edf3fc;color:#45658e}.qualification-report :is(th,td){padding:12px 14px;border:1px solid #dfe7f2;text-align:left;white-space:normal;overflow-wrap:anywhere}.qualification-report .table-wrap{border-radius:8px;overflow:auto}.qualification-report .qualification-failed{color:#b65435}.qualification-report .qualification-passed{color:#16816b}
 @media(max-width:650px){.qualification-report{padding:18px 14px}.qualification-report :is(th,td){padding:9px 7px;font-size:12px}}
 .h5-success .candidate-qualification-feedback{margin-top:24px;padding:20px;text-align:left;border:1px solid #cce4da;border-radius:12px;background:#f2faf6;color:#285b48}.h5-success .candidate-qualification-feedback.is-failed{border-color:#eddbc6;background:#fffaf3;color:#805529}.h5-success .candidate-qualification-feedback h3{margin:0 0 10px;font-size:17px;line-height:1.5}.h5-success .candidate-qualification-feedback p{margin:0;color:inherit;font-size:14px;line-height:1.8}.candidate-qualification-feedback ul{padding:0;margin:14px 0 0;list-style:none}.candidate-qualification-feedback li{padding:12px 0;border-top:1px solid #eadfce;overflow-wrap:anywhere}.candidate-qualification-feedback li strong,.candidate-qualification-feedback li span{display:block;font-size:14px;line-height:1.8}.candidate-qualification-feedback li span{font-weight:400}
+
+/* Fit all qualification columns within answer previews and report exports. */
+.qualification-report .table-wrap{width:100%;max-width:100%;overflow:visible;border-radius:0}
+.qualification-report .table-wrap table{width:100%;min-width:0;max-width:100%;table-layout:fixed;font-size:12px}
+.qualification-report .table-wrap :is(th,td){padding:9px 10px;font-size:12px;line-height:1.65;white-space:normal;overflow-wrap:anywhere;word-break:normal;vertical-align:top}
+.qualification-report .table-wrap th{position:static;letter-spacing:0}
+.qualification-report .table-wrap th:nth-child(1){width:18%}
+.qualification-report .table-wrap th:nth-child(2){width:34%}
+.qualification-report .table-wrap th:nth-child(3){width:36%}
+.qualification-report .table-wrap th:nth-child(4){width:12%;text-align:center}
+.qualification-report .table-wrap td:last-child{text-align:center;font-weight:600}
+@media(max-width:650px){.qualification-report .table-wrap :is(th,td){padding:7px 5px;font-size:11px}.qualification-report{padding:14px 10px}}
+@media print{.qualification-report{break-inside:auto}.qualification-report thead{display:table-header-group}.qualification-report tr{break-inside:avoid}}
