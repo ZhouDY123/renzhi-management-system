@@ -143,3 +143,9 @@
 .practical-preview-meta>span:first-child{font-weight:600;color:#2855c7;flex-shrink:0}
 .practical-preview-body>.practical-markdown{font-size:16px;line-height:1.9}
 @media(max-width:720px){.practical-preview-body{padding:18px}.practical-preview-body>.practical-markdown{font-size:15px}.practical-preview-meta{margin-bottom:18px}}
+
+.practical-preview-dialog[open]{width:min(1160px,calc(100vw - 32px))}
+.practical-preview-body.practical-public{background:#eef2f7}
+.practical-preview-body .practical-question{margin-bottom:20px}
+.practical-preview-body .practical-submit{margin:0}
+.practical-preview-body .practical-upload-form{margin:0}

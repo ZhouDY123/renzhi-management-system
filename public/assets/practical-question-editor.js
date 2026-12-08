@@ -6,7 +6,10 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('[data-practical-preview]').forEach(button => button.addEventListener('click', () => {
     const row = button.closest('[data-practical-question]');
     previewTrigger = button;
-    preview.querySelector('[data-preview-number]').textContent = row.querySelector('.practical-question-number').textContent;
+    preview.querySelector('[data-preview-number]').textContent = row.querySelector('.practical-question-number').textContent.replace(/\D/g, '').padStart(2, '0');
+    preview.querySelector('[data-preview-answer]').value = '';
+    preview.querySelector('[data-preview-file]').value = '';
+    preview.querySelector('[data-preview-status]').textContent = '';
     practicalMarkdown(preview.querySelector('[data-preview-content]'), row.querySelector('[data-practical-stem]').dataset.markdownSource);
     preview.showModal();
     document.body.classList.add('practical-editor-open');
@@ -14,9 +17,15 @@ document.addEventListener('DOMContentLoaded', () => {
     preview.querySelector('[data-preview-close]').focus();
   }));
   preview?.querySelectorAll('[data-preview-close]').forEach(button => button.addEventListener('click', () => preview.close()));
+  preview?.querySelectorAll('[data-preview-save], [data-preview-submit]').forEach(button => button.addEventListener('click', () => {
+    preview.querySelector('[data-preview-status]').textContent = '当前为预览，回答和文件不会保存或提交。';
+    preview.querySelector('[data-preview-status]').scrollIntoView({block:'nearest'});
+  }));
   preview?.addEventListener('close', () => {
     document.body.classList.remove('practical-editor-open');
     preview.querySelector('[data-preview-content]').replaceChildren();
+    preview.querySelector('[data-preview-answer]').value = '';
+    preview.querySelector('[data-preview-file]').value = '';
     previewTrigger?.focus();
   });
   const form = document.getElementById('practical-question-form'), input = form.elements.stem;

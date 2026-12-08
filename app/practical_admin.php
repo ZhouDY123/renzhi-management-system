@@ -37,7 +37,11 @@ function render_practical_admin(PDO $pdo): never {
     <?php endforeach;?></section>
     <dialog class="practical-editor-dialog practical-preview-dialog" id="practical-question-preview" aria-labelledby="practical-preview-title">
       <div class="practical-editor-head"><h2 id="practical-preview-title">实操题目预览</h2><button type="button" data-preview-close aria-label="关闭预览" title="关闭"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
-      <div class="practical-preview-body"><div class="practical-preview-meta"><span data-preview-number></span><span><?=e($selected['name']??'')?></span></div><div class="practical-markdown" data-preview-content></div></div>
+      <div class="practical-preview-body practical-public is-answer"><div class="practical-preview-meta"><span><?=e($selected['name']??'')?></span><span>应聘者视角 · 预览操作不会保存或上传</span></div>
+        <section class="practical-question"><div class="practical-question-head"><span class="practical-task-number"><i data-preview-number></i>实操任务</span><span class="practical-file-state">待作答</span></div><div class="practical-question-stem practical-markdown" data-preview-content></div>
+        <div class="practical-upload-form"><label class="practical-answer-label">回答：<textarea rows="4" maxlength="2000" placeholder="请填写您的回答，可另附成果文件。" data-preview-answer></textarea></label><label class="practical-file-picker">本题成果文件 <small>（选传）</small><input type="file" data-preview-file accept="<?=e('.'.implode(',.',practical_extensions()))?>"><small>可选择成果文件，也可仅填写回答后提交</small></label><div class="practical-upload-actions"><span role="status" class="practical-upload-status" data-preview-status></span><button type="button" class="btn secondary" data-preview-save>保存本题回答</button></div></div></section>
+        <div class="practical-submit"><div><b>已保存 0 / 1 道回答</b><p>文件选传；确认后保存回答及所选文件并提交。提交后不可修改。</p></div><button type="button" class="btn primary" data-preview-submit>确认提交全部成果</button></div>
+      </div>
       <div class="practical-editor-footer"><button type="button" class="btn primary" data-preview-close>关闭预览</button></div>
     </dialog>
     <dialog class="practical-editor-dialog" id="practical-question-dialog" aria-labelledby="practical-dialog-title" data-reopen="<?=$reopen?'1':'0'?>">
