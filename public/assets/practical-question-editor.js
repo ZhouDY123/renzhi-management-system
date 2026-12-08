@@ -1,6 +1,24 @@
 document.addEventListener('DOMContentLoaded', () => {
   const dialog = document.getElementById('practical-question-dialog');
   if (!dialog) return;
+  const preview = document.getElementById('practical-question-preview');
+  let previewTrigger;
+  document.querySelectorAll('[data-practical-preview]').forEach(button => button.addEventListener('click', () => {
+    const row = button.closest('[data-practical-question]');
+    previewTrigger = button;
+    preview.querySelector('[data-preview-number]').textContent = row.querySelector('.practical-question-number').textContent;
+    practicalMarkdown(preview.querySelector('[data-preview-content]'), row.querySelector('[data-practical-stem]').dataset.markdownSource);
+    preview.showModal();
+    document.body.classList.add('practical-editor-open');
+    preview.querySelector('.practical-preview-body').scrollTop = 0;
+    preview.querySelector('[data-preview-close]').focus();
+  }));
+  preview?.querySelectorAll('[data-preview-close]').forEach(button => button.addEventListener('click', () => preview.close()));
+  preview?.addEventListener('close', () => {
+    document.body.classList.remove('practical-editor-open');
+    preview.querySelector('[data-preview-content]').replaceChildren();
+    previewTrigger?.focus();
+  });
   const form = document.getElementById('practical-question-form'), input = form.elements.stem;
   const host = document.getElementById('practical-rich-editor');
   const discard = document.getElementById('practical-question-discard');
