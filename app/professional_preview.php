@@ -4,7 +4,7 @@ function render_professional_preview(array $questions): void {
     <?php foreach($questions as $q):?>
     <template id="professional-preview-<?=(int)$q['id']?>" data-post="<?=e($q['post_name'])?>" data-type="<?=e(question_type_label($q['q_type']))?>" data-score="<?=e((string)$q['score'])?>">
       <fieldset class="h5-question self-rating-question"><legend><span class="self-rating-scope">专业技能</span><?=e($q['stem'])?> <small>（<?=e(question_type_label($q['q_type']))?>）</small></legend>
-      <?php if($q['q_type']==='rating'):render_self_assessment_stars($q+['scope'=>'preview']);else:?><div class="self-rating-options">
+      <?php if($q['q_type']==='rating'):render_self_assessment_stars($q+['scope'=>'preview']);else:?><div class="self-rating-options <?=e(assessment_choice_layout((string)($q['options']??'[]')))?>">
       <?php if($q['q_type']==='short'):?><textarea rows="4" aria-label="回答" placeholder="请填写您的回答"></textarea>
       <?php else:foreach(json_decode($q['options']??'[]',true)?:[] as $option):?><label><input type="<?=$q['q_type']==='multi'?'checkbox':'radio'?>" name="professional_preview_choice" value="<?=e((string)$option)?>"><span><?=e((string)$option)?></span></label><?php endforeach;endif;?></div><?php endif;?></fieldset>
     </template><?php endforeach;?>

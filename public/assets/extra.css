@@ -627,3 +627,26 @@ body.questionnaire-standalone{background:#eef1f5}body.questionnaire-standalone .
 @media print{.qualification-report{break-inside:auto}.qualification-report thead{display:table-header-group}.qualification-report tr{break-inside:avoid}}
 
 .question-editor [data-choice-options][hidden],.question-editor [data-choice-answer][hidden],.question-editor [data-choice-help][hidden],.question-editor [data-rating-help][hidden]{display:none!important}
+
+/* Mobile choice questions: readable full-width options, shared by admin preview. */
+.h5 .self-rating-question:has(.self-rating-options>label){border:0;padding:0;margin:0 0 24px}
+.h5 .self-rating-question:has(.self-rating-options>label)>legend{width:100%;box-sizing:border-box;padding:0;margin-bottom:8px;font-size:15px;line-height:1.8;color:#233b5e}
+.h5 .self-rating-question .self-rating-options:has(>label){display:flex;flex-direction:column;gap:10px;padding:8px 0;overflow:visible}
+.h5 .self-rating-question .self-rating-options>label{flex:none;width:100%;min-height:56px;flex-direction:row;align-items:flex-start;justify-content:flex-start;gap:12px;padding:14px!important;border:1px solid #dce5f1;border-radius:12px;background:#fbfcff;text-align:left;font-size:14px!important;line-height:1.75;color:#405573;transition:background .15s,border-color .15s}
+.h5 .self-rating-question .self-rating-options>label>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.h5 .self-rating-question .self-rating-options>label>input{flex:0 0 18px;width:18px!important;height:18px!important;margin:3px 0 0!important;padding:0;accent-color:#3157d5}
+.h5 .self-rating-question .self-rating-options>label:has(input:checked){border-color:#688be2;background:#eef4ff;color:#244e9b;box-shadow:0 0 0 1px #688be21a}
+.h5 .self-rating-question .self-rating-options>label:has(input:focus-visible){outline:2px solid #97b4ed;outline-offset:2px}
+@media(hover:hover){.h5 .self-rating-question .self-rating-options>label:hover{border-color:#9db5dc;background:#f3f7fe}}
+
+.h5 .self-rating-question .self-rating-options.choice-options-short{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.h5 .self-rating-question .choice-options-short>label{padding:12px!important;gap:9px;align-items:center;min-height:52px}
+.h5 .self-rating-question .choice-options-short>label>input{margin:0!important}
+@media(min-width:380px){.h5 .self-rating-question .self-rating-options.choice-options-brief{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.h5 .self-rating-question .choice-options-brief>label{padding:12px 6px!important;gap:6px}}
+
+.h5 .self-rating-question .choice-options-brief>label{justify-content:center;min-height:50px;border-radius:10px}
+.h5 .self-rating-question .choice-options-brief>label>span{flex:0 1 auto;text-align:center;font-weight:500;line-height:1.5}
+
+.h5 .self-rating-question .self-rating-options>label>input{min-height:0!important;min-width:18px;max-height:18px;max-width:18px}
+
+@media(max-width:340px){.h5 .self-rating-question .self-rating-options.choice-options-short:not(.choice-options-brief){grid-template-columns:minmax(0,1fr)}}

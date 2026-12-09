@@ -5,6 +5,21 @@ function self_assessment_levels(): array {
     return ['完全不符合'=>0.0,'较不符合'=>0.25,'基本符合'=>0.5,'比较符合'=>0.75,'完全符合'=>1.0];
 }
 
+// Use the longest option to choose one consistent layout for the whole question.
+function assessment_choice_layout(string $options): string {
+    $items=json_decode($options,true);
+    if(!is_array($items)||count($items)<2)return '';
+    $longest=0;
+    foreach($items as $item){
+        if(!is_string($item)||preg_match('/[\r\n]/',$item))return '';
+        $width=0;
+        foreach(preg_split('//u',$item,-1,PREG_SPLIT_NO_EMPTY)?:[] as $char)$width+=strlen($char)>1?2:1;
+        $longest=max($longest,$width);
+    }
+    if($longest>12)return '';
+    return $longest<=6&&count($items)<=4?'choice-options-short choice-options-brief':'choice-options-short';
+}
+
 function basic_rating_questions_for_post(PDO $pdo, int $postId): array {
     if($postId<=0)return [];
     $st=$pdo->prepare("SELECT id,q_type,stem,options,answer,score FROM question_base WHERE group_type='suzhi' AND post_id=? AND status=1 ORDER BY sort,id");
