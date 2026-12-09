@@ -28,12 +28,50 @@ function self_assessment_score(mixed $answer, float $maximum): float {
 // Adapt future attempts only. Do not rewrite published papers or historical answers.
 function self_assessment_questions(array $questions): array {
     foreach($questions as &$question){
+        if(($question['scope']??'base')==='post'&&($question['q_type']??'')!=='rating')continue;
         $question['q_type']='rating';
         $question['options']=json_encode(array_keys(self_assessment_levels()),JSON_UNESCAPED_UNICODE);
         $question['answer']=json_encode(['type'=>'self_rating_v1','levels'=>self_assessment_levels()],JSON_UNESCAPED_UNICODE);
     }
     unset($question);
     return $questions;
+}
+
+function professional_question_fields(array $input): array {
+    $type=(string)($input['q_type']??'rating');
+    if(!in_array($type,['rating','single','multi','short'],true))throw new InvalidArgumentException('请选择有效的题目类型');
+    if($type==='rating')return [$type,json_encode(array_keys(self_assessment_levels()),JSON_UNESCAPED_UNICODE),json_encode(['type'=>'self_rating_v1','levels'=>self_assessment_levels()],JSON_UNESCAPED_UNICODE)];
+    $answer=trim((string)($input['answer']??''));
+    if($type==='short'){
+        if($answer==='')throw new InvalidArgumentException('请填写简答评分要点');
+        return [$type,'[]',$answer];
+    }
+    $options=json_decode((string)($input['options']??''),true);
+    if(!is_array($options)||!array_is_list($options)||count($options)<2)throw new InvalidArgumentException('选择题至少需要两个选项');
+    foreach($options as &$option){
+        if(!is_string($option)||trim($option)===''||str_contains($option,'|'))throw new InvalidArgumentException('选项不能为空，也不能包含分隔符 |');
+        $option=trim($option);
+    }unset($option);
+    if(count(array_unique($options))!==count($options))throw new InvalidArgumentException('选项内容不能重复');
+    $correct=$type==='multi'?explode('|',$answer):[$answer];
+    if($answer===''||array_diff($correct,$options))throw new InvalidArgumentException('请从当前选项中选择正确答案');
+    return [$type,json_encode($options,JSON_UNESCAPED_UNICODE),implode('|',array_unique($correct))];
+}
+
+function assessment_question_score(array $question,mixed $value): float {
+    $type=$question['q_type'];$max=(float)$question['score'];
+    if($type==='rating')return self_assessment_score($value,$max);
+    if($type==='short'){
+        if(!is_string($value)||trim($value)==='')throw new InvalidArgumentException('请完成简答题');
+        return 0.0;
+    }
+    if(!in_array($type,['single','multi'],true))throw new InvalidArgumentException('题目类型无效，请重新进入答题');
+    $options=json_decode($question['options'],true)?:[];
+    $picked=$type==='multi'?$value:[$value];
+    if(!is_array($picked)||!$picked)throw new InvalidArgumentException('请完成所有选择题');
+    foreach($picked as $v)if(!is_string($v)||!in_array($v,$options,true))throw new InvalidArgumentException('请选择题目提供的选项');
+    if($type==='multi')return score_multi_answer(array_values(array_unique($picked)),$question['answer'],$max);
+    return normalize_answer_option($value)===normalize_answer_option($question['answer'])?$max:0.0;
 }
 
 // Keep the original answer strings and native radio validation used by scoring.

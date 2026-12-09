@@ -1176,7 +1176,7 @@ function initQuestionEditorOptions() {
       return field.value.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
     };
     // 多选答案由编辑器统一用“|”保存；不能把中文逗号当分隔符，否则单选文本中的正常标点会导致答案无法回显。
-    const answerValues = () => answerField.value.split('|').map(value => value.trim()).filter(Boolean);
+    const answerValues = () => { try { const parsed=JSON.parse(answerField.value); if (Array.isArray(parsed?.correct)) return parsed.correct; } catch (_) {} return answerField.value.split('|').map(value => value.trim()).filter(Boolean); };
     const isStoredAnswer = (option, stored) => {
       const normalize = value => String(value).trim().replace(/^[A-D][.、．]\s*/i, '');
       return String(option).trim() === String(stored).trim() || normalize(option) === normalize(stored);
@@ -1185,6 +1185,7 @@ function initQuestionEditorOptions() {
       answerLabel.querySelector('.question-answer-picker')?.remove();
       const type = form.querySelector('[name="q_type"]')?.value;
       const title = [...answerLabel.childNodes].find(node => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      if (type === 'rating') { answerField.required = false; return; }
       if (type === 'short') {
         if (title) title.textContent = '简答评分要点';
         answerField.classList.remove('answer-storage'); answerField.required = true;
@@ -1232,7 +1233,7 @@ function initQuestionEditorOptions() {
       (parseOptions().length ? parseOptions() : ['', '']).forEach(row);
       editor.append(list, add); label.append(editor); sync();
       const type = form.querySelector('[name="q_type"]');
-      const toggle = () => { editor.hidden = type?.value === 'short'; renderAnswerPicker([...list.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean)); };
+      const toggle = () => { const rating=type?.value==='rating'; label.hidden=rating||type?.value==='short'; answerLabel.hidden=rating; editor.hidden=label.hidden; field.disabled=rating; answerField.disabled=rating; const help=form.querySelector('[data-rating-help]'); if(help)help.hidden=!rating; const choiceHelp=form.querySelector('[data-choice-help]');if(choiceHelp)choiceHelp.hidden=rating||type?.value==='short'; renderAnswerPicker([...list.querySelectorAll('input')].map(input => input.value.trim()).filter(Boolean)); };
       if (type && !type.dataset.answerPickerBound) { type.dataset.answerPickerBound = '1'; type.addEventListener('change', () => form.dispatchEvent(new CustomEvent('refreshQuestionOptionsEditor'))); }
       toggle();
     };
@@ -1280,6 +1281,7 @@ function clearQuestionDraft(form) {
     if (field.type === 'checkbox' || field.type === 'radio') field.checked = false;
     else field.value = '';
   }
+  const type = form.elements.namedItem('q_type'); if(type)type.value='rating';
   const id = form.elements.namedItem('id'); if (id) id.value = '0';
   form.dispatchEvent(new CustomEvent('questionDraftCleared'));
   const intent = form.elements.namedItem('save_continue'); if (intent) intent.value = '0';

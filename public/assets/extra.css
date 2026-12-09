@@ -625,3 +625,5 @@ body.questionnaire-standalone{background:#eef1f5}body.questionnaire-standalone .
 .qualification-report .table-wrap td:last-child{text-align:center;font-weight:600}
 @media(max-width:650px){.qualification-report .table-wrap :is(th,td){padding:7px 5px;font-size:11px}.qualification-report{padding:14px 10px}}
 @media print{.qualification-report{break-inside:auto}.qualification-report thead{display:table-header-group}.qualification-report tr{break-inside:avoid}}
+
+.question-editor [data-choice-options][hidden],.question-editor [data-choice-answer][hidden],.question-editor [data-choice-help][hidden],.question-editor [data-rating-help][hidden]{display:none!important}
