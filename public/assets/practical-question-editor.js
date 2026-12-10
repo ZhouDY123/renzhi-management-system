@@ -2,8 +2,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const dialog = document.getElementById('practical-question-dialog');
   if (!dialog) return;
   const preview = document.getElementById('practical-question-preview');
-  let previewTrigger;
-  document.querySelectorAll('[data-practical-preview]').forEach(button => button.addEventListener('click', () => {
+  let previewTrigger,restoreView=()=>{};const bank=document.querySelector('.practical-bank');bank.querySelectorAll('[data-practical-stem]').forEach(el=>el.dataset.renderedSource=el.dataset.markdownSource);
+  bank.addEventListener('click', event => {const button=event.target.closest('[data-practical-preview]');if(!button)return;
     const row = button.closest('[data-practical-question]');
     previewTrigger = button;
     preview.querySelector('[data-preview-number]').textContent = row.querySelector('.practical-question-number').textContent.replace(/\D/g, '').padStart(2, '0');
@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.add('practical-editor-open');
     preview.querySelector('.practical-preview-body').scrollTop = 0;
     preview.querySelector('[data-preview-close]').focus();
-  }));
+  });
   preview?.querySelectorAll('[data-preview-close]').forEach(button => button.addEventListener('click', () => preview.close()));
   preview?.querySelectorAll('[data-preview-save], [data-preview-submit]').forEach(button => button.addEventListener('click', () => {
     preview.querySelector('[data-preview-status]').textContent = '当前为预览，回答和文件不会保存或提交。';
@@ -26,7 +26,7 @@ document.addEventListener('DOMContentLoaded', () => {
     preview.querySelector('[data-preview-content]').replaceChildren();
     preview.querySelector('[data-preview-answer]').value = '';
     preview.querySelector('[data-preview-file]').value = '';
-    previewTrigger?.focus();
+    previewTrigger?.focus({preventScroll:true});
   });
   const form = document.getElementById('practical-question-form'), input = form.elements.stem;
   const host = document.getElementById('practical-rich-editor');
@@ -38,7 +38,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (editor && changed) input.value = editor.getMarkdown();
     const length = Array.from(input.value).length;
     dialog.querySelector('[data-practical-length]').textContent = `${length} / 5000`;
-    save.disabled = pending > 0 || length > 5000;
+    save.disabled = busy || pending > 0 || length > 5000;
     return length;
   }
   async function uploadImage(file, callback) {
@@ -79,7 +79,7 @@ document.addEventListener('DOMContentLoaded', () => {
     changed = false;loading = false;sync();
   }
   function open(row) {
-    form.reset();form.querySelectorAll('.field-error,.form-error').forEach(el=>el.remove());
+    restoreView=questionViewPosition();form.reset();form.querySelectorAll('.field-error,.form-error').forEach(el=>el.remove());
     form.elements.operation.value = row ? 'update' : 'create';
     form.elements.question_id.value = row?.dataset.practicalQuestion || '0';
     form.elements.revision.value = row?.dataset.revision || '0';
@@ -96,14 +96,15 @@ document.addEventListener('DOMContentLoaded', () => {
     else dialog.close();
   }
   document.querySelector('[data-practical-create]')?.addEventListener('click',()=>open(null));
-  document.querySelectorAll('[data-practical-edit]').forEach(button=>button.addEventListener('click',()=>open(button.closest('[data-practical-question]'))));
+  bank.addEventListener('click',event=>{const button=event.target.closest('[data-practical-edit]');if(button&&!busy)open(button.closest('[data-practical-question]'));});
   dialog.querySelectorAll('[data-practical-close]').forEach(button=>button.addEventListener('click',close));
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
-  dialog.addEventListener('close',()=>document.body.classList.remove('practical-editor-open'));
+  dialog.addEventListener('close',()=>{document.body.classList.remove('practical-editor-open');restoreView();});
   discard.querySelector('[data-practical-continue]').addEventListener('click',()=>discard.close());
   discard.querySelector('[data-practical-discard]').addEventListener('click',()=>{discard.close();dialog.close();});
   input.addEventListener('input',sync);
-  form.addEventListener('submit',event=>{
+  form.addEventListener('submit',async event=>{
+    event.preventDefault();event.stopImmediatePropagation();
     const length=sync();
     if(busy||pending||!input.value.trim()||length>5000){
       event.preventDefault();event.stopImmediatePropagation();
@@ -111,7 +112,26 @@ document.addEventListener('DOMContentLoaded', () => {
       if(editor)editor.focus();else input.focus();return;
     }
     if(!form.checkValidity())return;
-    busy=true;
+    busy=true;save.disabled=true;save.textContent='正在保存…';
+    try{const result=await questionBankRequest(form,new FormData(form));apply(result,form.elements.question_id.value);initial=input.value;dialog.close();showNotification('实操题目已保存');}
+    catch(error){status.textContent=error.message;}
+    finally{busy=false;save.textContent='保存题目';sync();}
+  },true);
+  function apply(result,id){
+    updateQuestionBankRows(bank,result.html,'[data-practical-question]',row=>row.dataset.practicalQuestion,id);
+    bank.querySelector('.panel-head small').textContent=`共 ${result.count} 道 · 已启用 ${result.enabled} 道　题目变更仅影响后续开始作答的应聘者`;
+    bank.querySelectorAll('[data-practical-stem]').forEach(el=>{if(el.dataset.renderedSource!==el.dataset.markdownSource){practicalMarkdown(el,el.dataset.markdownSource);el.dataset.renderedSource=el.dataset.markdownSource;}});
+  }
+  document.addEventListener('submit',event=>{
+    const target=event.target;if(!target.closest('.practical-bank-actions'))return;
+    event.preventDefault();event.stopImmediatePropagation();if(busy)return;
+    const restore=questionViewPosition(),body=new FormData(target),deleting=body.get('operation')==='delete';
+    const run=async()=>{if(busy)return;busy=true;const buttons=[...bank.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+      try{apply(await questionBankRequest(target,body),body.get('question_id'));showNotification(deleting?'实操题目已删除':'实操题目状态已更新');}
+      catch(error){showNotification(error.message,'error');}
+      finally{busy=false;buttons.forEach(b=>b.disabled=false);restore();}
+    };
+    if(deleting){if(document.querySelector('.confirm-overlay.open'))return;showConfirm({title:'删除实操题目',description:'确认删除这道题目？已开始的答卷和已上传成果会保留。',actionLabel:'确认删除',onConfirm:run});}else run();
   },true);
   if(dialog.dataset.reopen==='1'){
     initial=input.value;dialog.showModal();document.body.classList.add('practical-editor-open');initEditor(input.value);

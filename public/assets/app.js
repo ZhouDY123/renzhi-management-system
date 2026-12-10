@@ -752,8 +752,8 @@ function initStandardEditModals() {
   }));
 }
 
-function initGroupedStandardTiers() {
-  document.querySelectorAll('form.dimension-score-card').forEach(form => {
+function initGroupedStandardTiers(root = document) {
+  root.querySelectorAll('form.dimension-score-card').forEach(form => {
     const list = form.querySelector('.dimension-score-list'), footer = form.querySelector('footer'); if (!list || !footer) return;
     form.querySelector('[data-dimension-name-edit]')?.addEventListener('click', event => {
       const editor=form.querySelector('.dimension-name-editor'), input=editor.querySelector('input');
@@ -786,9 +786,9 @@ function initGroupedStandardTiers() {
     list.querySelectorAll('.dimension-score-row').forEach(bindFollowup);
 
     add.addEventListener('click', () => { const row=document.createElement('div'); row.className='dimension-score-row new-tier-row'; row.innerHTML=numericDimension?'<div class="range-inputs"><label class="range-title">档位标题（可自定义）<input name="new_label[]" placeholder="填写区间后自动生成"></label><label>最小值<input name="new_min[]" type="number" required></label><label>最大值（不含）<input name="new_max[]" type="number" required></label></div><label>分值<input name="new_value[]" type="number" min="0" step="0.01" value="0"></label>':'<div><label>答案或条件<input name="new_label[]" placeholder="例如：优秀（未填写则不新增）"></label></div><label>分值<input name="new_value[]" type="number" min="0" step="0.01" value="0"></label>'; const index=followupIndex++;const followup=document.createElement('details');followup.className='tier-followup';followup.innerHTML=`<summary>＋追问</summary><div><label>追问内容 <small>选择此项后显示，不计分；留空则取消</small><textarea name="new_text_question[${index}]" rows="2" maxlength="500" placeholder="请输入追问内容"></textarea></label><label class="tier-followup-required"><input type="checkbox" name="new_text_required[${index}]" value="1"> 必填</label></div>`;row.append(followup);row.dataset.followupIndex=String(index);list.append(row);bindFollowup(row); addRemove(row, true); row.querySelector('input')?.focus(); });
-    form.addEventListener('submit', () => { list.querySelectorAll('.new-tier-row').forEach((row,index) => { const text=row.querySelector('.tier-followup-panel textarea'), required=row.querySelector('.tier-followup-panel input'); if(text)text.name=`new_text_question[${index}]`;if(required)required.name=`new_text_required[${index}]`; }); });
-    if (numericDimension) form.addEventListener('submit', () => { const code=form.querySelector('[name="dim_code"]')?.value; const unit=code==='age'?'岁':(code?.includes('co')||code?.includes('years')?'年':''); const suffix={group_co:'集团公司工作履历',listed_co:'上市公司工作履历',private_co:'非上市公司工作履历',work_years:'参加工作年限',prof_years:'从事专业年限'}[code]||''; list.querySelectorAll('.new-tier-row').forEach(row => { const min=row.querySelector('[name="new_min[]"]')?.value, max=row.querySelector('[name="new_max[]"]')?.value, label=row.querySelector('[name="new_label[]"]'); if(min!==''&&max!==''&&label&&!label.value.trim())label.value=`${min}至${max}${unit}${suffix}`; }); });
-    form.addEventListener('submit', () => {
+    form.addEventListener('prepare-standard-save', () => { list.querySelectorAll('.new-tier-row').forEach((row,index) => { const text=row.querySelector('.tier-followup-panel textarea'), required=row.querySelector('.tier-followup-panel input'); if(text)text.name=`new_text_question[${index}]`;if(required)required.name=`new_text_required[${index}]`; }); });
+    if (numericDimension) form.addEventListener('prepare-standard-save', () => { const code=form.querySelector('[name="dim_code"]')?.value; const unit=code==='age'?'岁':(code?.includes('co')||code?.includes('years')?'年':''); const suffix={group_co:'集团公司工作履历',listed_co:'上市公司工作履历',private_co:'非上市公司工作履历',work_years:'参加工作年限',prof_years:'从事专业年限'}[code]||''; list.querySelectorAll('.new-tier-row').forEach(row => { const min=row.querySelector('[name="new_min[]"]')?.value, max=row.querySelector('[name="new_max[]"]')?.value, label=row.querySelector('[name="new_label[]"]'); if(min!==''&&max!==''&&label&&!label.value.trim())label.value=`${min}至${max}${unit}${suffix}`; }); });
+    form.addEventListener('prepare-standard-save', () => {
       form.querySelectorAll('[name="tier_order[]"]').forEach(input => input.remove());
       let newIndex=0;
       list.querySelectorAll('.dimension-score-row').forEach(row => {
@@ -854,14 +854,14 @@ function initStandardTabs() {
 function initStandardDimensionSearch() {
  document.querySelectorAll('[data-standard-search]').forEach(input=>{
   const scope=input.dataset.standardSearch,panel=document.querySelector(`[data-standard-panel="${scope}"]`);if(!panel)return;
-  const cards=[...panel.querySelectorAll('.dimension-score-card')],clear=document.querySelector(`[data-standard-search-clear="${scope}"]`),result=document.querySelector(`[data-standard-search-result="${scope}"]`);
+  const clear=document.querySelector(`[data-standard-search-clear="${scope}"]`),result=document.querySelector(`[data-standard-search-result="${scope}"]`);
   const empty=document.createElement('p');empty.className='condition-category-empty';empty.hidden=true;panel.append(empty);
-  const apply=()=>{const keyword=input.value.trim().toLocaleLowerCase('zh-CN');let visible=0;
+  const apply=()=>{const cards=[...panel.querySelectorAll('.dimension-score-card')];const keyword=input.value.trim().toLocaleLowerCase('zh-CN');let visible=0;
    cards.forEach(card=>{const matched=!keyword||card.textContent.toLocaleLowerCase('zh-CN').includes(keyword);card.hidden=!matched;if(matched)visible++;});
    if(clear)clear.hidden=!input.value;if(result)result.textContent=keyword?`找到 ${visible} 个匹配维度`:`共 ${cards.length} 个维度`;
    empty.hidden=visible>0;empty.textContent=keyword?'暂无匹配维度':'暂无维度，可点击“新增基本条件维度”添加。';
   };
-  input.addEventListener('input',apply);clear?.addEventListener('click',()=>{input.value='';apply();input.focus();});apply();
+  panel.addEventListener('standard-cards-updated',apply);input.addEventListener('input',apply);clear?.addEventListener('click',()=>{input.value='';apply();input.focus();});apply();
  });
 }
 
@@ -1422,8 +1422,8 @@ function initQualityDetails() {
   host.hidden = true;
 }
 
-function initStandardCardLayout(){
- document.querySelectorAll('#standard-conditions .dimension-score-card').forEach(form=>{
+function initStandardCardLayout(root = document){
+ root.querySelectorAll('.dimension-score-card').forEach(form=>{
   form.classList.add('a-layout');
   const header=form.querySelector('header'),actions=form.querySelector('.dimension-actions'),list=form.querySelector('.dimension-score-list');
   const settings=document.createElement('div');settings.className='dimension-settings-panel';settings.hidden=true;
@@ -1490,8 +1490,8 @@ function initPostOrderSorting() {
   });
 }
 document.addEventListener('DOMContentLoaded', initPostOrderSorting);
-document.addEventListener('DOMContentLoaded',()=>{
- document.querySelectorAll('.condition-bonus-editor').forEach(editor=>{
+function initConditionBonusEditors(root = document){
+ root.querySelectorAll('.condition-bonus-editor').forEach(editor=>{
   const update=row=>{const question=row.querySelector('textarea').value.trim(),required=row.querySelector('[name="bonus_required[]"]').value==='1';row.querySelector('[data-bonus-followup]').textContent=question?(required?'已设置 · 必填':'已设置追问'):'＋追问';};
   editor.addEventListener('click',event=>{
    const row=event.target.closest('.bonus-edit-row');
@@ -1501,7 +1501,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   });
   ['input','change'].forEach(type=>editor.addEventListener(type,event=>{const row=event.target.closest('.bonus-edit-row');if(row)update(row);}));
  });
-});
+}
+document.addEventListener('DOMContentLoaded',()=>initConditionBonusEditors());
 
 function showNotification(message, type = 'ok') {
   let stack = document.querySelector('.notification-stack');
@@ -1673,3 +1674,62 @@ function initQuestionInlineDelete() {
     }});
   },true);
 }
+
+// Preserve the current view while question banks update server-rendered rows.
+function questionViewPosition() {
+  const x=scrollX,y=scrollY;
+  const boxes=[...document.querySelectorAll('.question-pick-list,.table-wrap,.main-content')].map(el=>[el,el.scrollTop,el.scrollLeft]);
+  return ()=>{boxes.forEach(([el,top,left])=>{el.scrollTop=top;el.scrollLeft=left;});window.scrollTo({left:x,top:y,behavior:'instant'});};
+}
+async function questionBankRequest(form,body,url) {
+  const response=await fetch(url||form.action||location.href,{method:'POST',body,credentials:'same-origin',headers:{Accept:'application/json'}});
+  if(response.redirected)throw new Error('登录已过期，请重新登录后重试');
+  const result=response.headers.get('content-type')?.includes('application/json')?await response.json():null;
+  if(!response.ok||!result?.ok)throw new Error(result?.error||'保存失败，请稍后重试');return result;
+}
+function updateQuestionBankRows(bank,html,selector,key,changedId) {
+  const source=new DOMParser().parseFromString(html,'text/html');
+  const incoming=[...source.querySelectorAll(selector)],existing=new Map([...bank.querySelectorAll(selector)].map(row=>[key(row),row]));
+  incoming.forEach(row=>{
+    const old=existing.get(key(row));
+    if(old){
+      if(String(key(row))===String(changedId)){
+        const stem=old.querySelector('[data-practical-stem]'),fresh=row.querySelector('[data-practical-stem]');
+        if(stem&&fresh&&stem.dataset.markdownSource===fresh.dataset.markdownSource)fresh.replaceWith(stem);
+        old.replaceWith(row);
+      }else{const number=old.querySelector('.practical-question-number');if(number)number.textContent=row.querySelector('.practical-question-number').textContent;}
+      existing.delete(key(row));
+    }else bank.append(row);
+  });
+  existing.forEach(row=>row.remove());bank.querySelector('.empty-state')?.remove();
+  if(!incoming.length){const empty=document.createElement('div');empty.className='empty-state';empty.textContent='暂无题目，可点击新增题目继续添加。';bank.append(empty);}
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+ document.addEventListener('submit',event=>{
+  const form=event.target;if(!form.matches('form.dimension-score-card'))return;
+  event.preventDefault();event.stopImmediatePropagation();if(form.dataset.pending)return;
+  const button=event.submitter,url=button?.getAttribute('formaction')||form.action,deleting=url.includes('standard_dimension_delete');
+  const restore=questionViewPosition();
+  const run=async()=>{
+   if(form.dataset.pending)return;
+   form.dispatchEvent(new Event('prepare-standard-save'));
+   if(!deleting&&!form.reportValidity())return;
+   const body=new FormData(form);if(button?.name)body.set(button.name,button.value);
+   form.dataset.pending='1';form.setAttribute('inert','');
+   try{
+    const result=await questionBankRequest(form,body,url);
+    if(!result.html)form.remove();else{
+     const wrapper=document.createElement('div');wrapper.innerHTML=result.html;
+     initGroupedStandardTiers(wrapper);initStandardCardLayout(wrapper);initConditionBonusEditors(wrapper);
+     const next=wrapper.firstElementChild;next.noValidate=true;
+     const opened=!form.querySelector('.dimension-settings-panel')?.hidden;if(opened)next.querySelector('.dimension-settings-toggle')?.click();
+     form.replaceWith(next);
+    }
+    document.getElementById('standard-conditions')?.dispatchEvent(new Event('standard-cards-updated'));
+    showNotification(deleting?'基本条件已删除':'基本条件已保存');
+   }catch(error){showNotification(error.message,'error');}finally{delete form.dataset.pending;form.removeAttribute('inert');restore();}
+  };
+  if(deleting){if(document.querySelector('.confirm-overlay.open'))return;showConfirm({title:'删除基本条件',description:'将删除此条件及全部评分档位，确认继续？',actionLabel:'确认删除',onConfirm:run});}else run();
+ },true);
+});

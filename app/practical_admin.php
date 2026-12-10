@@ -17,13 +17,14 @@ function render_practical_admin(PDO $pdo): never {
         exit;
     }
     if($_SERVER['REQUEST_METHOD']==='POST'){
-        check_csrf();$operation=(string)($_POST['operation']??'');
+        check_csrf();$operation=(string)($_POST['operation']??'');$json=str_contains($_SERVER['HTTP_ACCEPT']??'','application/json');if($json){header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');}
         try {
             practical_manage_question($pdo,$postId,$operation,(int)($_POST['question_id']??0),(string)($_POST['stem']??''),(int)($_POST['revision']??0));
             audit('practical_config_save','post:'.$postId,['operation'=>$operation,'question_id'=>(int)($_POST['question_id']??0)]);
+            if($json){$qs=practical_post_questions($pdo,$postId);ob_start();render_practical_bank_rows($qs);$html=ob_get_clean();echo json_encode(['ok'=>true,'html'=>$html,'count'=>count($qs),'enabled'=>count(array_filter($qs,fn($q)=>(int)$q['enabled']===1))],JSON_UNESCAPED_UNICODE);exit;}
             flash(['create'=>'实操题目已新增，默认启用','update'=>'实操题目已更新','delete'=>'实操题目已删除，已有答卷和成果不受影响','toggle'=>'题目启用状态已更新'][$operation]);
             redirect('/index.php?page=practical_questions&post_id='.$postId);
-        }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'保存失败，请稍后重试';$reopen=in_array($operation,['create','update'],true);if(!($e instanceof InvalidArgumentException))error_log('Practical question: '.$e->getMessage());}
+        }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'保存失败，请稍后重试';if($json){http_response_code(400);echo json_encode(['error'=>$error],JSON_UNESCAPED_UNICODE);exit;}$reopen=in_array($operation,['create','update'],true);if(!($e instanceof InvalidArgumentException))error_log('Practical question: '.$e->getMessage());}
     }
     $qs=$postId?practical_post_questions($pdo,$postId):[];
     admin_header('实操题目','practical_questions');page_head('题目管理 / 实操题目','实操题目','按岗位维护实操题目，同岗位面试场次共用；新增题目默认启用。');
@@ -32,9 +33,7 @@ function render_practical_admin(PDO $pdo): never {
     <?php if($error&&!$reopen):?><div class="form-error" role="alert"><?=e($error)?></div><?php endif;?>
     <section class="panel practical-bank"><div class="panel-head"><div><h2><?=$selected?e($selected['name']):'岗位实操题目'?></h2><small>共 <?=count($qs)?> 道 · 已启用 <?=count(array_filter($qs,fn($q)=>(int)$q['enabled']===1))?> 道<?php if($selected):?>　题目变更仅影响后续开始作答的应聘者<?php endif;?></small></div><button type="button" class="btn primary" data-practical-create <?=$selected?'':'disabled'?> aria-haspopup="dialog">＋ 新增题目</button></div>
     <?php if(!$qs):?><div class="empty-state"><b><?=$selected?'暂无实操题目':'请先选择岗位'?></b><p><?=$selected?'点击「新增题目」，填写题目及成果交付要求。':'支持按岗位名称、部门或公司搜索。'?></p></div><?php endif;?>
-    <?php foreach($qs as $i=>$q):?>
-    <article class="practical-bank-question" data-practical-question="<?=(int)$q['id']?>" data-revision="<?=(int)$q['revision']?>"><header><div><span class="practical-question-number">题目 <?=$i+1?></span><?=status_badge((int)$q['enabled']===1?'enabled':'disabled')?></div><div class="practical-bank-actions"><button type="button" class="btn secondary" data-practical-preview aria-haspopup="dialog" aria-controls="practical-question-preview">预览</button><button type="button" class="btn secondary" data-practical-edit aria-haspopup="dialog">编辑</button><form method="post"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="operation" value="toggle"><input type="hidden" name="question_id" value="<?=(int)$q['id']?>"><input type="hidden" name="revision" value="<?=(int)$q['revision']?>"><button class="btn secondary"><?=(int)$q['enabled']===1?'停用':'启用'?></button></form><form method="post" data-confirm-message="确认删除这道实操题目？已开始的答卷和已上传成果会保留。"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="operation" value="delete"><input type="hidden" name="question_id" value="<?=(int)$q['id']?>"><input type="hidden" name="revision" value="<?=(int)$q['revision']?>"><button class="btn secondary danger-text">删除</button></form></div></header><div class="practical-bank-text practical-markdown" data-practical-stem data-markdown-source="<?=e($q['stem'])?>"><?=e($q['stem'])?></div></article>
-    <?php endforeach;?></section>
+    <?php render_practical_bank_rows($qs);?></section>
     <dialog class="practical-editor-dialog practical-preview-dialog" id="practical-question-preview" aria-labelledby="practical-preview-title">
       <div class="practical-editor-head"><h2 id="practical-preview-title">实操题目预览</h2><button type="button" data-preview-close aria-label="关闭预览" title="关闭"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></div>
       <div class="practical-preview-body practical-public is-answer"><div class="practical-preview-meta"><span><?=e($selected['name']??'')?></span><span>应聘者视角 · 预览操作不会保存或上传</span></div>
@@ -55,3 +54,9 @@ function render_practical_admin(PDO $pdo): never {
     <dialog class="practical-discard-dialog" id="practical-question-discard" aria-labelledby="practical-discard-title"><h2 id="practical-discard-title">放弃未保存的修改？</h2><p>关闭后，本次填写的内容不会保存。</p><div><button type="button" class="btn secondary" data-practical-continue>继续填写</button><button type="button" class="btn danger-solid" data-practical-discard>放弃修改</button></div></dialog>
     <?php admin_footer();exit;
 }
+
+function render_practical_bank_rows(array $qs): void { ?>
+    <?php foreach($qs as $i=>$q):?>
+    <article class="practical-bank-question" data-practical-question="<?=(int)$q['id']?>" data-revision="<?=(int)$q['revision']?>"><header><div><span class="practical-question-number">题目 <?=$i+1?></span><?=status_badge((int)$q['enabled']===1?'enabled':'disabled')?></div><div class="practical-bank-actions"><button type="button" class="btn secondary" data-practical-preview aria-haspopup="dialog" aria-controls="practical-question-preview">预览</button><button type="button" class="btn secondary" data-practical-edit aria-haspopup="dialog">编辑</button><form method="post"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="operation" value="toggle"><input type="hidden" name="question_id" value="<?=(int)$q['id']?>"><input type="hidden" name="revision" value="<?=(int)$q['revision']?>"><button class="btn secondary"><?=(int)$q['enabled']===1?'停用':'启用'?></button></form><form method="post" data-confirm-message="确认删除这道实操题目？已开始的答卷和已上传成果会保留。"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="operation" value="delete"><input type="hidden" name="question_id" value="<?=(int)$q['id']?>"><input type="hidden" name="revision" value="<?=(int)$q['revision']?>"><button class="btn secondary danger-text">删除</button></form></div></header><div class="practical-bank-text practical-markdown" data-practical-stem data-markdown-source="<?=e($q['stem'])?>"><?=e($q['stem'])?></div></article>
+    <?php endforeach;?>
+<?php }

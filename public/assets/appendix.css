@@ -31,3 +31,6 @@
 .appendix-item .appendix-text-error[hidden]{display:none!important}
 .appendix-item textarea[data-appendix-text][aria-invalid="true"]{border-color:#ce706b;background:#fffafa;box-shadow:none}
 .appendix-item textarea[data-appendix-text][aria-invalid="true"]:focus{border-color:#bd5751;outline:2px solid #bd575126;outline-offset:2px;box-shadow:none}
+
+.appendix-library-row h3{overflow-wrap:anywhere}
+@media(max-width:650px){.appendix-row-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.appendix-row-actions .btn{width:100%;min-width:0;padding:7px 8px}}

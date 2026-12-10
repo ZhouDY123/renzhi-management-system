@@ -45,7 +45,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  document.getElementById('pc-new').onclick=()=>{dirty=true;add(id(),[{dim_name:'新条件',dim_code:'',tier_label:'有',tier_value:1,category:'skills'},{tier_label:'无',tier_value:0}],true);root.lastElementChild.scrollIntoView({block:'start'});};
  document.getElementById('pc-import').onclick=()=>{const code=document.getElementById('pc-library').value;if(!code)return;if([...root.children].some(e=>e.dataset.code===code)){alert('该条件已在本岗位列表中，可展开编辑或重新启用。');return;}dirty=true;add(code,structuredClone(data.library[code]),true);root.lastElementChild.scrollIntoView({block:'start'});};
  form.addEventListener('invalid',e=>{for(let parent=e.target.parentElement;parent&&parent!==form;parent=parent.parentElement)if(parent.tagName==='DETAILS')parent.open=true;},true);
- form.addEventListener('submit',e=>{
+ let busy=false;
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();e.stopImmediatePropagation();if(busy)return;if(!form.reportValidity())return;const restore=questionViewPosition();
   try{
    const groups={};
    for(const el of root.children){
@@ -56,8 +58,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     for(const b of el.querySelectorAll('.pc-bonus'))bonuses[b.dataset.id]={label:field(b,'label').value,score:field(b,'score').value,question:field(b,'question').value,required:field(b,'required').checked};
     rows[0].post_config=cfg;rows[0].text_question={tiers};rows[0].bonus_options=bonuses;groups[el.dataset.code]=rows;
    }
-   form.elements.groups_json.value=JSON.stringify(groups);dirty=false;
-  }catch(error){e.preventDefault();const note=document.getElementById('pc-error');note.hidden=false;note.textContent=error.message;}
- });
+   form.elements.groups_json.value=JSON.stringify(groups);busy=true;const body=new FormData(form);form.setAttribute('inert','');
+   const result=await questionBankRequest(form,body);form.elements.revision.value=result.revision;dirty=false;document.getElementById('pc-error').hidden=true;document.querySelector('.pc-intro b').textContent=`已独立配置 · 版本 ${result.revision}`;showNotification('本岗位基本条件已保存');
+  }catch(error){e.preventDefault();const note=document.getElementById('pc-error');note.hidden=false;note.textContent=error.message;}finally{busy=false;form.removeAttribute('inert');restore();}
+ },true);
  window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
 });

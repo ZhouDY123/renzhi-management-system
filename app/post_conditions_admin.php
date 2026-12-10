@@ -5,11 +5,11 @@ function render_post_conditions_admin(PDO $pdo,int $postId): never {
     $st=$pdo->prepare('SELECT * FROM post WHERE id=?');$st->execute([$postId]);$post=$st->fetch();if(!$post){http_response_code(404);exit('岗位不存在');}
     $error='';$groups=post_condition_groups($pdo,$postId,true);$record=post_condition_record($pdo,$postId);$revision=(int)($record['revision']??0);
     if($_SERVER['REQUEST_METHOD']==='POST'){
-        check_csrf();try{
+        check_csrf();$json=str_contains($_SERVER['HTTP_ACCEPT']??'','application/json');if($json){header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');}try{
             $raw=$_POST['groups_json']??'';if(!is_string($raw)||strlen($raw)>1000000)throw new InvalidArgumentException('配置内容过大');
             $submitted=json_decode($raw,true,512,JSON_THROW_ON_ERROR);if(!is_array($submitted))throw new InvalidArgumentException('条件配置格式错误');
-            save_post_conditions($pdo,$postId,$submitted,(int)($_POST['revision']??-1));flash('本岗位基本条件已独立保存，仅影响后续新开始的测评');redirect('/index.php?page=posts&conditions='.$postId);
-        }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'保存失败，请刷新页面或检查配置';if(isset($submitted)&&is_array($submitted))$groups=$submitted;$revision=(int)($_POST['revision']??$revision);}
+            save_post_conditions($pdo,$postId,$submitted,(int)($_POST['revision']??-1));if($json){echo json_encode(['ok'=>true,'revision'=>(int)($_POST['revision']??0)+1],JSON_UNESCAPED_UNICODE);exit;}flash('本岗位基本条件已独立保存，仅影响后续新开始的测评');redirect('/index.php?page=posts&conditions='.$postId);
+        }catch(Throwable $e){$error=$e instanceof InvalidArgumentException?$e->getMessage():'保存失败，请刷新页面或检查配置';if($json){http_response_code(400);echo json_encode(['error'=>$error],JSON_UNESCAPED_UNICODE);exit;}if(isset($submitted)&&is_array($submitted))$groups=$submitted;$revision=(int)($_POST['revision']??$revision);}
     }
     admin_header('岗位基本条件','posts');page_head('岗位管理 / 基本条件',$post['name'].' · 基本条件','初始继承公共模板；保存后仅对本岗位生效，旧答卷不受影响。','<a class="btn secondary" href="?page=posts">返回岗位管理</a>');
     ?><link rel="stylesheet" href="/assets/post-conditions.css?v=<?=asset_mtime('post-conditions.css')?>"><script src="/assets/post-conditions.js?v=<?=asset_mtime('post-conditions.js')?>" defer></script>

@@ -33,19 +33,21 @@ function appendix_admin(PDO $pdo,string $action): never {
     $error='';$editing=null;
     if($action!==''){
         if($_SERVER['REQUEST_METHOD']!=='POST'){http_response_code(405);exit('请通过表单操作');}
-        check_csrf();
+        check_csrf();$json=str_contains($_SERVER['HTTP_ACCEPT']??'','application/json');if($json)header('Content-Type: application/json; charset=UTF-8');
         try{
             if($action==='appendix_save'){
                 $id=appendix_save_question($pdo,$_POST);audit('appendix_question_save','appendix:'.$id);
             }elseif(in_array($action,['appendix_toggle','appendix_delete'],true)){
                 $id=(int)($_POST['id']??0);
-                $sql=$action==='appendix_delete'?'deleted=1,enabled=0':'enabled=1-enabled';
+                $sql=$action==='appendix_delete'?'deleted=1,enabled=0':'enabled=1-enabled';if($json&&$action==='appendix_toggle'){$status=(int)($_POST['status']??-1);if(!in_array($status,[0,1],true))throw new InvalidArgumentException('题目状态无效');$sql='enabled='.$status;}
                 $st=$pdo->prepare("UPDATE appendix_question SET $sql,updated_at=datetime('now','localtime') WHERE id=? AND deleted=0");$st->execute([$id]);
                 if(!$st->rowCount())throw new InvalidArgumentException('题目不存在或已删除。');
                 audit($action,'appendix:'.$id);
             }else{http_response_code(400);exit('操作无效');}
+            if($json){$rows=$pdo->query('SELECT * FROM appendix_question WHERE deleted=0 ORDER BY sort,id')->fetchAll();ob_start();render_appendix_bank_rows($rows);$html=ob_get_clean();echo json_encode(['ok'=>true,'html'=>$html,'count'=>count($rows)],JSON_UNESCAPED_UNICODE);exit;}
             flash('已保存。变更用于后续新打开的附录，不影响历史填写记录。');redirect('/index.php?page=appendix'.($action==='appendix_save'&&($_POST['save_continue']??'')==='1'?'&create=1&section='.rawurlencode(trim((string)$_POST['section'])):''));
-        }catch(InvalidArgumentException $e){
+        }catch(Throwable $e){
+            if($json){http_response_code(400);echo json_encode(['error'=>$e instanceof InvalidArgumentException?$e->getMessage():'保存失败，请稍后重试'],JSON_UNESCAPED_UNICODE);exit;}if(!($e instanceof InvalidArgumentException))throw $e;
             $error=$e->getMessage();
             $editing=['id'=>0,'title'=>'','section'=>'补充信息','help'=>'','supplement'=>'','sort'=>0];
             foreach($editing as $key=>$default)if(is_string($_POST[$key]??null))$editing[$key]=$_POST[$key];
@@ -65,7 +67,7 @@ function appendix_admin(PDO $pdo,string $action): never {
     $isSelect=$error!==''?($_POST['type']??'text')==='select':(bool)$options;
     ?><div class="appendix-admin-grid"><section class="panel appendix-library"><header><div><h2>附录题库</h2><p>已导入评分标准表附录一至三，可继续新增和调整。</p></div><span><?=count($rows)?> 题</span></header>
     <?php if(!$rows):?><div class="empty-state">暂无附录题目。全部停用或删除后，交卷将直接显示成绩。</div><?php endif;
-    foreach($rows as $q):?><article class="appendix-library-row"><span class="appendix-order"><?=(int)$q['sort']?></span><div><small><?=e($q['section'])?> · <?=json_decode($q['options_json'],true)?'单选':'自由填写'?></small><h3><?=e($q['title'])?></h3><p><?=e($q['help'])?></p><?=status_badge($q['enabled']?'enabled':'disabled')?></div><div class="appendix-row-actions"><button type="button" class="btn secondary" data-appendix-preview="<?=e(json_encode($q,JSON_UNESCAPED_UNICODE))?>">预览</button><button type="button" class="btn secondary" data-appendix-edit="<?=e(json_encode($q,JSON_UNESCAPED_UNICODE))?>">编辑</button><form method="post" action="?page=appendix&action=appendix_toggle"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="id" value="<?=$q['id']?>"><button class="btn secondary"><?=$q['enabled']?'停用':'启用'?></button></form><form method="post" action="?page=appendix&action=appendix_delete" data-confirm-message="确认删除这道附录题？历史填写记录会保留。"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="id" value="<?=$q['id']?>"><button class="btn secondary danger-text">删除</button></form></div></article><?php endforeach;?></section>
+    render_appendix_bank_rows($rows);?></section>
     </div><dialog class="appendix-modal" data-auto-open="<?=$autoOpen?'1':'0'?>" data-defaults="<?=e(json_encode($defaults,JSON_UNESCAPED_UNICODE))?>" aria-labelledby="appendix-modal-title">
     <header class="appendix-modal-head"><div><small>附录题库 · 全部必填</small><h2 id="appendix-modal-title"><?=$editing['id']?'编辑':'新增'?>附录题目</h2><p>设置求职者在手机上看到的题目内容。</p></div><button type="button" data-appendix-close class="appendix-close" aria-label="关闭弹窗">×</button></header>
     <form id="appendix-editor" class="appendix-editor" method="post" action="?page=appendix&action=appendix_save"><div class="appendix-modal-body">
@@ -93,3 +95,6 @@ function appendix_admin_responses(PDO $pdo): void {
     foreach($rows as $row):$answers=json_decode($row['responses_json'],true)?:[];?><details><summary><?=e($row['name'].' · '.$row['post_name'])?> <small><?=e($row['completed_at'])?> · <?=$row['status']==='skipped'?'已跳过':'已提交'?></small></summary><?php if(!$answers):?><p>未提供附录信息。</p><?php else:foreach(json_decode($row['questions_json'],true) as $q):$value=$answers[$q['id']]??null;if(!$value)continue;?><div class="appendix-record-item"><b><?=e($q['title'])?></b><p><?=nl2br(e($value['value']))?></p><?php if($value['note']!==''):?><p><?=nl2br(e($value['note']))?></p><?php endif;?></div><?php endforeach;endif;?></details><?php endforeach;?>
     <footer><?php if($page>1):?><a class="btn secondary" href="?page=appendix&view=responses&p=<?=$page-1?>">上一页</a><?php endif;?><span>第 <?=$page?> 页</span><?php if($more):?><a class="btn secondary" href="?page=appendix&view=responses&p=<?=$page+1?>">下一页</a><?php endif;?></footer></section><?php
 }
+
+function render_appendix_bank_rows(array $rows): void {
+    foreach($rows as $q):?><article class="appendix-library-row"><span class="appendix-order"><?=(int)$q['sort']?></span><div><small><?=e($q['section'])?> · <?=json_decode($q['options_json'],true)?'单选':'自由填写'?></small><h3><?=e($q['title'])?></h3><p><?=e($q['help'])?></p><?=status_badge($q['enabled']?'enabled':'disabled')?></div><div class="appendix-row-actions"><button type="button" class="btn secondary" data-appendix-preview="<?=e(json_encode($q,JSON_UNESCAPED_UNICODE))?>">预览</button><button type="button" class="btn secondary" data-appendix-edit="<?=e(json_encode($q,JSON_UNESCAPED_UNICODE))?>">编辑</button><form method="post" action="?page=appendix&action=appendix_toggle"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="id" value="<?=$q['id']?>"><button class="btn secondary"><?=$q['enabled']?'停用':'启用'?></button></form><form method="post" action="?page=appendix&action=appendix_delete" data-confirm-message="确认删除这道附录题？历史填写记录会保留。"><input type="hidden" name="csrf" value="<?=csrf()?>"><input type="hidden" name="id" value="<?=$q['id']?>"><button class="btn secondary danger-text">删除</button></form></div></article><?php endforeach;?><?php }
