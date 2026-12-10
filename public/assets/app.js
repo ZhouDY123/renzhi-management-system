@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }).catch(() => {});
   }
   document.querySelectorAll('form').forEach(form => { form.noValidate = true; });
-  initFullMobileNumbers(); initLoginFields(); initSearchFields(); initPasswordToggles(); initSidebarGroups(); initSidebarScrollPosition(); initStandardRuleDefaults(); initFormValidation(); initConfirmations(); initInterviewRegistrationActions(); initInterviewRegistrationStatuses(); initAssessmentBulkRegistration(); initReviewActions(); initReviewStableScroll(); initInterviewStableScroll(); initInterviewSessionControls(); initInterviewSessionPagination(); initRegistrationPaginationFooter(); initInterviewRecommendationTags(); initTalentResumePreview(); initTalentEditLinks(); initStandardEditModals(); initGroupedStandardTiers(); initStandardCardLayout(); initStandardTabs(); initStandardDimensionSearch(); initStandardDimensionCreate(); initQuestionPaperBuilder(); initSearchablePostSelects(); initQuestionArchiveLink(); initPaperArchive(); initDirectQrActions(); initSelectedFields(); initQuestionEditorOptions(); initFormModals(); initPostDuplicateConfirmation(); initQrModals(); initTablePagination(); initQualityDetails(); initUserAccountActions(); initInterviewerProfileFields(); initAuditLog(); initStandardViewState();
+  initFullMobileNumbers(); initLoginFields(); initSearchFields(); initPasswordToggles(); initSidebarGroups(); initSidebarScrollPosition(); initStandardRuleDefaults(); initFormValidation(); initConfirmations(); initInterviewRegistrationActions(); initInterviewRegistrationStatuses(); initAssessmentBulkRegistration(); initReviewActions(); initReviewStableScroll(); initInterviewStableScroll(); initInterviewSessionControls(); initInterviewSessionPagination(); initRegistrationPaginationFooter(); initInterviewRecommendationTags(); initTalentResumePreview(); initTalentEditLinks(); initStandardEditModals(); initGroupedStandardTiers(); initStandardCardLayout(); initStandardTabs(); initStandardDimensionSearch(); initStandardDimensionCreate(); initQuestionPaperBuilder(); initQuestionInlineDelete(); initSearchablePostSelects(); initQuestionArchiveLink(); initPaperArchive(); initDirectQrActions(); initSelectedFields(); initQuestionEditorOptions(); initFormModals(); initPostDuplicateConfirmation(); initQrModals(); initTablePagination(); initQualityDetails(); initUserAccountActions(); initInterviewerProfileFields(); initAuditLog(); initStandardViewState();
 });
 
 function initConditionOrdering() {
@@ -981,6 +981,7 @@ function initQuestionPaperBuilder() {
         link.href = `${editUrl.pathname}${editUrl.search}${editUrl.hash}`;
       });
     };
+    document.addEventListener('professional-question-deleted', sync);
     select.addEventListener('change', () => { preservePublishPost(); sync(); });
     pickerRoot.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', sync));
     search.addEventListener('input', sync);
@@ -1562,4 +1563,40 @@ function initStandardViewState() {
   const restore = () => window.scrollTo({top:Math.max(0,Number(saved.y)||0),left:0,behavior:'instant'});
   requestAnimationFrame(()=>requestAnimationFrame(restore));
   if (document.readyState !== 'complete') window.addEventListener('load',restore,{once:true});
+}
+
+function initQuestionInlineDelete() {
+  if (!document.querySelector('.question-library')) return;
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.matches('form[action*="action=question_delete"]')) return;
+    event.preventDefault(); event.stopImmediatePropagation();
+    if (form.dataset.deleting === '1' || document.querySelector('.confirm-overlay.open')) return;
+    const button = event.submitter || form.querySelector('button');
+    const row = form.closest('.question-pick, .question');
+    const list = row?.parentElement;
+    const position = {x:window.scrollX,y:window.scrollY,list:list?.scrollTop || 0};
+    showConfirm({title:'删除岗位专业题',description:'确认删除此题？已发布题卷和历史答卷会保留。',actionLabel:'确认删除',onConfirm:async () => {
+      if(form.dataset.deleting==='1')return;
+      form.dataset.deleting='1';button.disabled=true;button.setAttribute('aria-busy','true');const label=button.textContent;button.textContent='正在删除…';
+      try {
+        const response=await fetch(form.action,{method:'POST',body:new FormData(form),credentials:'same-origin',headers:{Accept:'application/json'}});
+        if(response.redirected)throw new Error('登录已过期，请重新登录后重试');
+        const json=response.headers.get('content-type')?.includes('application/json');
+        const result=json?await response.json():null;
+        if(!response.ok||!result?.ok)throw new Error(result?.error || (response.status===419?'页面已过期，请刷新后重试':'删除失败，请重试'));
+        if(String(result.id)!==form.elements.id.value)throw new Error('删除结果不一致，请刷新核对');
+        const next=row?.nextElementSibling || row?.previousElementSibling;
+        row?.remove();document.getElementById(`professional-preview-${result.id}`)?.remove();
+        document.dispatchEvent(new CustomEvent('professional-question-deleted'));
+        next?.querySelector('button,a')?.focus({preventScroll:true});
+        showNotification('岗位专业题已删除');
+      } catch(error) { showNotification(error.message || '网络异常，请重试','error'); }
+      finally {
+        delete form.dataset.deleting;button.disabled=false;button.removeAttribute('aria-busy');button.textContent=label;
+        if(list)list.scrollTop=position.list;
+        window.scrollTo({left:position.x,top:position.y,behavior:'instant'});
+      }
+    }});
+  },true);
 }
