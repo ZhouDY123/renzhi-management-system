@@ -83,6 +83,24 @@ if($_SERVER['REQUEST_METHOD']==='POST'&&$page==='questions'&&$action==='question
  if($json){echo json_encode(['ok'=>true,'id'=>$id],JSON_UNESCAPED_UNICODE);exit;}
  flash('岗位专业题已删除；已发布题卷和历史答卷不受影响');redirect('/index.php?page=questions');
 }
+if($_SERVER['REQUEST_METHOD']==='POST'&&$page==='questions'&&in_array($action,['question_toggle','question_save'],true)&&str_contains($_SERVER['HTTP_ACCEPT']??'','application/json')){
+ check_csrf();header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');
+ try{
+  $id=(int)($_POST['id']??0);$pdo->beginTransaction();$st=$pdo->prepare('SELECT * FROM question_post WHERE id=?');$st->execute([$id]);$old=$st->fetch();if(!$old)throw new RuntimeException('题目已删除，请刷新核对');
+  if($action==='question_toggle'){
+   $status=(int)($_POST['status']??-1);if(!in_array($status,[0,1],true))throw new RuntimeException('无效的题目状态');
+   $pdo->prepare('UPDATE question_post SET status=? WHERE id=?')->execute([$status,$id]);
+  }else{
+   $pid=(int)($_POST['post_id']??0);[$type,$options,$answer]=professional_question_fields($_POST);$stem=trim((string)($_POST['stem']??''));if(!$pid||$stem==='')throw new RuntimeException('请填写岗位和题目内容');
+   $pdo->prepare('UPDATE question_post SET post_id=?,q_type=?,stem=?,options=?,answer=?,point_desc=?,score=?,sort=? WHERE id=?')->execute([$pid,$type,$stem,$options,$answer,trim((string)($_POST['point_desc']??'')),max(0,(float)($_POST['score']??0)),(int)($_POST['sort']??0),$id]);
+  }
+  $st=$pdo->prepare('SELECT q.*,p.name post_name FROM question_post q JOIN post p ON p.id=q.post_id WHERE q.id=?');$st->execute([$id]);$q=$st->fetch();if(!$q)throw new RuntimeException('岗位不存在');
+  require_once ROOT_PATH.'/app/professional_preview.php';ob_start();render_professional_preview([$q]);$preview=ob_get_clean();
+  audit($action==='question_toggle'?'question_toggle':'question_update','post_question:'.$id);$pdo->commit();
+  echo json_encode(['ok'=>true,'question'=>$q,'type_label'=>question_type_label($q['q_type']),'preview'=>$preview],JSON_UNESCAPED_UNICODE);
+ }catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();http_response_code(400);echo json_encode(['error'=>$e instanceof RuntimeException?$e->getMessage():'保存失败，请稍后重试'],JSON_UNESCAPED_UNICODE);}
+ exit;
+}
 if($page==='posts'&&$action==='post_name_lookup'){
  header('Content-Type: application/json; charset=UTF-8');
  $name=trim((string)($_GET['name']??''));

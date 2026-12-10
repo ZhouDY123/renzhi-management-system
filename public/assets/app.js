@@ -983,16 +983,17 @@ function initQuestionPaperBuilder() {
     };
     document.addEventListener('professional-question-deleted', sync);
     select.addEventListener('change', () => { preservePublishPost(); sync(); });
-    pickerRoot.querySelectorAll('input[type="checkbox"]').forEach(input => input.addEventListener('change', sync));
+    pickerRoot.addEventListener('change', event => { if(event.target.matches('input[type="checkbox"]')) sync(); });
     search.addEventListener('input', sync);
     searchClear.addEventListener('click', () => { search.value = ''; sync(); search.focus(); });
     selectVisible.addEventListener('click', () => { pickerRoot.querySelectorAll('[data-question-post]').forEach(item => { if (!item.hidden && item.dataset.questionPost === select.value) { const checkbox = item.querySelector('input[type="checkbox"]'); if (checkbox) checkbox.checked = true; } }); sync(); });
     clearSelected.addEventListener('click', () => { pickerRoot.querySelectorAll('[data-question-post]').forEach(item => { if (item.dataset.questionPost === select.value) { const checkbox = item.querySelector('input[type="checkbox"]'); if (checkbox) checkbox.checked = false; } }); sync(); });
-    pickerRoot.querySelectorAll('.question-pick').forEach(item => item.addEventListener('click', event => {
+    pickerRoot.addEventListener('click', event => {
+      const item=event.target.closest('.question-pick');if(!item)return;
       const checkbox = item.querySelector('input[type="checkbox"]');
       if (!checkbox || checkbox.disabled || event.target === checkbox || event.target.closest('a,button,form')) return;
       event.preventDefault(); checkbox.checked = !checkbox.checked; checkbox.dispatchEvent(new Event('change', {bubbles:true}));
-    }));
+    });
     preservePublishPost();
     sync();
   });
@@ -1159,8 +1160,8 @@ function initPublishedPapers() {
     .catch(() => { const message = document.createElement('p'); message.className = 'paper-empty'; message.textContent = '试卷记录加载失败，请刷新后重试。'; list.append(message); });
 }
 
-function initQuestionEditorOptions() {
-  document.querySelectorAll('form.question-editor').forEach(form => {
+function initQuestionEditorOptions(root = document) {
+  root.querySelectorAll('form.question-editor').forEach(form => {
     const field = form.querySelector('textarea[name="options"]');
     const label = field?.closest('label') || [...form.querySelectorAll('label')].find(item => item.textContent.includes('选项（'));
     const answerField = form.querySelector('input[name="answer"]');
@@ -1565,8 +1566,56 @@ function initStandardViewState() {
   if (document.readyState !== 'complete') window.addEventListener('load',restore,{once:true});
 }
 
+function initQuestionInlineActions() {
+  const position = () => { const list=document.querySelector('.question-pick-list');const x=scrollX,y=scrollY,top=list?.scrollTop;return () => {if(list)list.scrollTop=top;window.scrollTo({left:x,top:y,behavior:'instant'});}; };
+  const request = async (form, data) => {
+    const response=await fetch(form.action,{method:'POST',body:data,credentials:'same-origin',headers:{Accept:'application/json'}});
+    if(response.redirected)throw new Error('登录已过期，请重新登录后重试');
+    const result=response.headers.get('content-type')?.includes('application/json')?await response.json():null;
+    if(!response.ok||!result?.ok)throw new Error(result?.error||'操作失败，请稍后重试');return result;
+  };
+  const update = (row,result) => {
+    const q=result.question,checked=row.querySelector('[name="professional_ids[]"]')?.checked;
+    const actions=row.querySelector('.question-actions');const next=document.createElement('label');next.className='question-pick';next.dataset.questionPost=q.post_id;
+    if(Number(q.status)===1){const box=document.createElement('input');box.type='checkbox';box.name='professional_ids[]';box.value=q.id;box.setAttribute('form','question-paper-publish-form');box.checked=!!checked&&row.dataset.questionPost===String(q.post_id);next.append(box);}else next.classList.add('is-inactive');
+    const copy=document.createElement('span'),title=document.createElement('b'),meta=document.createElement('small');title.textContent=q.stem;meta.textContent=`${result.type_label} · ${q.score} 分${Number(q.status)===1?'':' · 已停用'}`;copy.append(title,meta);next.append(copy,actions);
+    actions.querySelector('form[action*="question_toggle"] button').textContent=Number(q.status)===1?'停用':'启用';row.replaceWith(next);
+    const template=new DOMParser().parseFromString(result.preview,'text/html').querySelector('template');if(template)document.getElementById(template.id)?.replaceWith(template);
+    document.dispatchEvent(new CustomEvent('professional-question-deleted'));
+  };
+  document.addEventListener('submit',async event => {
+    const form=event.target;if(!form.matches('form[action*="action=question_toggle"]'))return;
+    event.preventDefault();event.stopImmediatePropagation();if(form.dataset.pending)return;
+    const row=form.closest('.question-pick'),button=form.querySelector('button');if(!row)return;
+    const restore=position(),data=new FormData(form);data.set('status',row.classList.contains('is-inactive')?'1':'0');form.dataset.pending='1';button.disabled=true;
+    try{update(row,await request(form,data));showNotification(data.get('status')==='1'?'专业题已启用':'专业题已停用');}catch(error){showNotification(error.message,'error');}finally{delete form.dataset.pending;button.disabled=false;restore();}
+  },true);
+  let loading=false;
+  document.addEventListener('click',async event => {
+    const link=event.target.closest('.question-actions a[href*="edit="]');if(!link)return;
+    event.preventDefault();if(loading)return;loading=true;const row=link.closest('.question-pick'),restore=position();
+    try{
+      const response=await fetch(link.href,{credentials:'same-origin'});const doc=new DOMParser().parseFromString(await response.text(),'text/html');
+      const form=doc.querySelector('form.question-editor');if(!response.ok||!form)throw new Error('无法加载题目，请重新登录或稍后重试');
+      const overlay=document.createElement('div');overlay.className='modal-overlay';overlay.setAttribute('aria-hidden','true');
+      overlay.innerHTML='<section class="modal-dialog" role="dialog" aria-modal="true" aria-label="编辑岗位专业题"><div class="modal-top"><div><small>岗位专业题库</small><h2>编辑岗位专业题</h2></div><button type="button" class="modal-close" data-dialog-close aria-label="关闭弹窗">×</button></div></section>';
+      form.classList.add('modal-form');form.querySelector('.form-title')?.remove();form.querySelector('[data-save-continue]')?.remove();overlay.querySelector('.modal-dialog').append(form);document.body.append(overlay);initQuestionEditorOptions(overlay);
+      let dirty=false,pending=false;form.addEventListener('input',()=>dirty=true);form.addEventListener('change',()=>dirty=true);
+      const close=()=>{closeDialog(overlay);overlay.remove();link.focus({preventScroll:true});restore();};
+      const cancel=()=>{if(pending)return;if(dirty)showConfirm({title:'放弃未保存的修改？',description:'关闭后，本次填写的内容不会保存。',actionLabel:'放弃修改',onConfirm:close});else close();};
+      overlay.querySelector('[data-dialog-close]').addEventListener('click',cancel);form.querySelector('[data-question-cancel]').addEventListener('click',cancel);
+      overlay.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();cancel();}});
+      form.addEventListener('submit',async event=>{
+        event.preventDefault();if(pending)return;if(!form.reportValidity())return;pending=true;const button=form.querySelector('button[type="submit"]');button.disabled=true;button.textContent='正在保存…';
+        try{const result=await request(form,new FormData(form));update(row,result);close();showNotification('岗位专业题已保存');}catch(error){showNotification(error.message,'error');}finally{pending=false;button.disabled=false;button.textContent='保存题目';}
+      });openDialog(overlay,form.querySelector('[name="stem"]'));
+    }catch(error){showNotification(error.message,'error');restore();}finally{loading=false;}
+  });
+}
+
 function initQuestionInlineDelete() {
   if (!document.querySelector('.question-library')) return;
+  initQuestionInlineActions();
   document.addEventListener('submit', event => {
     const form = event.target;
     if (!(form instanceof HTMLFormElement) || !form.matches('form[action*="action=question_delete"]')) return;
