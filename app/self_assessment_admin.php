@@ -4,7 +4,11 @@ require_once __DIR__.'/post_management.php';
 
 function handle_basic_rating_action(PDO $pdo,string $action): void {
     if(!in_array($action,['basic_rating_save','basic_rating_toggle','basic_rating_delete'],true))return;
+    $json=str_contains($_SERVER['HTTP_ACCEPT']??'','application/json');
+    if($json){header('Content-Type: application/json; charset=UTF-8');header('Cache-Control: no-store');}
+    try{
     if(!can('admin','hr'))throw new RuntimeException('无题库维护权限');
+    if($json)$pdo->beginTransaction();
     $id=(int)($_POST['id']??0);
     if($id){$st=$pdo->prepare("SELECT * FROM question_base WHERE id=? AND group_type='suzhi'");$st->execute([$id]);if(!$st->fetch())throw new RuntimeException('题目不存在');}
     if($action==='basic_rating_save'){
@@ -14,13 +18,27 @@ function handle_basic_rating_action(PDO $pdo,string $action): void {
         $values=[$stem,json_encode(array_keys(self_assessment_levels()),JSON_UNESCAPED_UNICODE),json_encode(['type'=>'self_rating_v1','levels'=>self_assessment_levels()],JSON_UNESCAPED_UNICODE),$score,isset($_POST['enabled'])?1:0,max(0,(int)($_POST['sort']??0))];
         if($id){$pdo->prepare("UPDATE question_base SET q_type='rating',stem=?,options=?,answer=?,score=?,status=?,sort=?,post_id=? WHERE id=?")->execute([...$values,$postId,$id]);}
         else{$pdo->prepare("INSERT INTO question_base(group_type,q_type,stem,options,answer,score,status,sort,post_id) VALUES('suzhi','rating',?,?,?,?,?,?,?)")->execute([...$values,$postId]);$id=(int)$pdo->lastInsertId();}
-    }elseif($action==='basic_rating_toggle'){$pdo->prepare('UPDATE question_base SET status=1-status WHERE id=?')->execute([$id]);}
+    }elseif($action==='basic_rating_toggle'){
+        if($json){$status=(int)($_POST['status']??-1);if(!in_array($status,[0,1],true))throw new RuntimeException('无效的题目状态');$pdo->prepare('UPDATE question_base SET status=? WHERE id=?')->execute([$status,$id]);}
+        else $pdo->prepare('UPDATE question_base SET status=1-status WHERE id=?')->execute([$id]);
+    }
     else{
         $st=$pdo->prepare("SELECT 1 FROM question_set_item WHERE question_type='base' AND question_id=? LIMIT 1");$st->execute([$id]);
         if($st->fetchColumn())throw new RuntimeException('该题已被试卷引用，请停用以保留历史记录');
         $pdo->prepare('DELETE FROM question_base WHERE id=?')->execute([$id]);
     }
-    audit($action,'question_base:'.$id);flash('基本素质题已更新；修改后请重新发布岗位试卷');redirect('/index.php?page=standards&section=suzhi'.($action==='basic_rating_save'&&($_POST['save_continue']??'')==='1'?'&basic_new=1&basic_post='.$postId:''));
+    audit($action,'question_base:'.$id);
+    if($json){
+        $result=['ok'=>true,'id'=>$id];
+        if($action!=='basic_rating_delete'){
+            $st=$pdo->prepare('SELECT q.*,p.name post_name,p.company post_company FROM question_base q LEFT JOIN post p ON p.id=q.post_id WHERE q.id=?');$st->execute([$id]);$q=$st->fetch();
+            $result['question']=$q;$q['post_name']=$q['post_name']?($q['post_name'].' · '.$q['post_company']):'未分配岗位';
+            require_once __DIR__.'/professional_preview.php';ob_start();render_professional_preview([$q],true);$result['preview']=ob_get_clean();
+        }
+        $pdo->commit();echo json_encode($result,JSON_UNESCAPED_UNICODE);exit;
+    }
+    flash('基本素质题已更新；修改后请重新发布岗位试卷');redirect('/index.php?page=standards&section=suzhi'.($action==='basic_rating_save'&&($_POST['save_continue']??'')==='1'?'&basic_new=1&basic_post='.$postId:''));
+    }catch(Throwable $e){if(!$json)throw $e;if($pdo->inTransaction())$pdo->rollBack();http_response_code(400);echo json_encode(['error'=>$e instanceof RuntimeException?$e->getMessage():'操作失败，请稍后重试'],JSON_UNESCAPED_UNICODE);exit;}
 }
 
 function render_basic_rating_editor(PDO $pdo): void {
