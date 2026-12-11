@@ -952,6 +952,8 @@ function initQuestionPaperBuilder() {
     };
     const sync = () => {
       const postId = select.value;
+      const conditionCount = form.querySelector('[data-condition-post-counts]');
+      if (conditionCount) conditionCount.querySelector('b').textContent = postId ? String(JSON.parse(conditionCount.dataset.conditionPostCounts)[postId] ?? 0) : '—';
       const basicCount = form.querySelector('[data-basic-post-counts]');
       if (basicCount) basicCount.querySelector('b').textContent = String(JSON.parse(basicCount.dataset.basicPostCounts)[postId] || 0);
       const items = [...pickerRoot.querySelectorAll('[data-question-post]')];
